@@ -20,13 +20,30 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    const offlinePage = url.pathname === '/owner.html' ? '/owner.html' : ['/download', '/download.html'].includes(url.pathname) ? '/download.html' : '/index.html';
+    // Match the public Vercel routes without falling back to another app page.
+    const pathname = url.pathname.replace(/\/+$/, '') || '/';
+    const offlinePages = pathname === '/owner.html'
+      ? ['/owner.html']
+      : ['/home', '/download', '/download.html'].includes(pathname)
+        ? ['/download.html', '/download', '/home']
+        : ['/features', '/features.html'].includes(pathname)
+          ? ['/features.html', '/features']
+          : ['/index.html', '/'];
     event.respondWith(fetch(request).then(async response => {
       if (response.ok) {
         await caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
       }
       return response;
-    }).catch(async () => (await caches.match(request)) || (await caches.match(offlinePage)) || Response.error()));
+    }).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const exact = await cache.match(request);
+      if (exact) return exact;
+      for (const page of offlinePages) {
+        const cached = await cache.match(page);
+        if (cached) return cached;
+      }
+      return Response.error();
+    }));
     return;
   }
 
