@@ -12,6 +12,6 @@ const OwnerDesktopHost:React.FC<{children:React.ReactNode}>=({children})=>{
   }).then(fn=>{if(disposed)fn();else unlisten=fn;});
   return()=>{disposed=true;unlisten?.();};
  },[]);
- return <>{children}<DesktopUpdatePrompt audience="owner" /></>;
+ return <DesktopUpdatePrompt audience="owner">{children}</DesktopUpdatePrompt>;
 };
 export default OwnerDesktopHost;

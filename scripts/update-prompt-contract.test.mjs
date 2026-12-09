@@ -17,6 +17,11 @@ assert.ok(!prompt.includes('localStorage'), 'Dismissal must not persist across a
 assert.ok(customerHost.includes('DesktopUpdatePrompt audience="customer"'));
 assert.ok(!customerHost.includes('desktop_install_update'), 'Customer startup must not silently install updates.');
 assert.ok(ownerHost.includes('DesktopUpdatePrompt audience="owner"'));
+assert.ok(ownerHost.includes('<DesktopUpdatePrompt audience="owner">{children}</DesktopUpdatePrompt>'));
+assert.ok(prompt.includes("const required = audience === 'owner' && isWindowsDesktop()"));
+assert.ok(prompt.includes('if(required || installing)return;'));
+assert.ok(prompt.includes('if(required && !checked && !info)'));
+assert.equal(prompt.split('{!required && <button type="button" onClick={closePrompt}').length - 1, 2);
 assert.ok(native.includes('desktop:app-opened'));
 assert.ok(ownerConfig.includes('releases/latest/download/latest-owner.json'));
 assert.equal((workflow.match(/notes = \$releaseNotes/g) || []).length, 2, 'Both updater manifests must include the full release notes.');
