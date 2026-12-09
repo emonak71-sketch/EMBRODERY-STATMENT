@@ -4,6 +4,8 @@ import { supabase } from '../services/supabaseClient';
 import { dbService } from '../services/supabaseService';
 import OwnerControlCenter from './OwnerControlCenter';
 
+import OwnerPasswordRecovery from './OwnerPasswordRecovery';
+
 type OwnerUser = { id: string; email: string };
 
 const OwnerApp: React.FC = () => {
@@ -13,6 +15,8 @@ const OwnerApp: React.FC = () => {
   const [isOwner, setIsOwner] = useState(false);
   const [email, setEmail] = useState(localStorage.getItem('owner_saved_email') || '');
   const [password, setPassword] = useState('');
+  const [recovering, setRecovering] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -108,11 +112,18 @@ const OwnerApp: React.FC = () => {
             <div className="mb-8 md:hidden"><img src="/embroidery-statement-mark.svg" alt="Embroidery Statement" className="mb-4 h-14 w-14 rounded-2xl bg-white p-2" /></div>
             <div className="mb-8">
               <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.2em] text-sky-200"><LockKeyhole size={12}/> Private administration</div>
-              <h2 className="text-2xl font-black">Owner sign in</h2>
+              <h2 className="text-2xl font-black">{recovering ? 'Reset owner password' : 'Owner sign in'}</h2>
               <p className="mt-2 text-sm text-slate-400">Use the Gmail account already registered in the billing_admins table.</p>
             </div>
             {error && <div role="alert" className="mb-5 flex gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-xs leading-5 text-rose-100"><AlertTriangle size={16} className="mt-0.5 shrink-0"/>{error}</div>}
-            <form onSubmit={signIn} className="space-y-4">
+            {recoveryNotice && <p role="status" className="mb-4 text-sm text-emerald-300">{recoveryNotice}</p>}
+            {recovering ? <OwnerPasswordRecovery initialEmail={email} onClose={address => {
+              setRecovering(false);
+              if (address) {
+                setEmail(address);
+                setRecoveryNotice('Password updated. Sign in with your new password.');
+              }
+            }} /> : <form onSubmit={signIn} className="space-y-4">
               <label className="block text-xs font-bold text-slate-300">Owner Gmail
                 <input required type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="owner@gmail.com" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3.5 text-sm text-white outline-none transition focus:border-sky-400" />
               </label>
@@ -120,7 +131,13 @@ const OwnerApp: React.FC = () => {
                 <input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3.5 text-sm text-white outline-none transition focus:border-sky-400" />
               </label>
               <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 py-4 text-sm font-black shadow-lg shadow-sky-950/40 transition hover:bg-sky-500 disabled:opacity-50">{busy?<Loader2 className="animate-spin" size={17}/>:<>Open Control Center <ArrowRight size={17}/></>}</button>
-            </form>
+              <button type="button" disabled={busy} className="text-sm font-bold text-sky-300" onClick={() => {
+                setError('');
+                setRecoveryNotice('');
+                setPassword('');
+                setRecovering(true);
+              }}>Forgot password?</button>
+            </form>}
             <p className="mt-6 text-center text-[11px] leading-5 text-slate-500">Customer accounts are blocked from this portal. No account registration is available here.</p>
           </div>
         </section>
