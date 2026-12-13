@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Landmark, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Landmark, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Party, Transaction, User, TabType } from './types';
 import { dbService } from './services/supabaseService';
 import { supabase, supabaseUrl } from './services/supabaseClient';
@@ -55,6 +55,7 @@ const isMobileDevice = () => {
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
+  const previousTabs = useRef<TabType[]>([]);
   const [hasPaidAccess, setHasPaidAccess] = useState<boolean | null>(null);
   const [trialStatus, setTrialStatus] = useState<(AccountAccess & {trial_started_at:string;is_trial_active:boolean;is_trial_expired:boolean})|null>(null);
   const [attendanceRequest,setAttendanceRequest] = useState<{session:'morning'|'night';nonce:number}|null>(null);
@@ -78,7 +79,13 @@ const App: React.FC = () => {
   const selectSidebarTab=(tab:TabType)=>{
     if(hasPaidAccess===false && tab!=='billing' && tab!=='support' && tab!=='settings') { setActiveTab('billing'); return; }
     if(tab==='workers') setAttendanceRequest(null);
+    if(tab!==activeTab) previousTabs.current=[...previousTabs.current,activeTab].slice(-20);
     setActiveTab(tab);
+  };
+  const returnToPreviousPage=()=>{
+    const previous=previousTabs.current.pop();
+    if(previous) setActiveTab(previous);
+    else if(activeTab!=='dashboard') setActiveTab('dashboard');
   };
   const [parties, setParties] = useState<Party[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -538,7 +545,12 @@ const App: React.FC = () => {
       />
 
       <main className="app-main min-w-0 w-full max-w-full flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-10 no-print">
-        <div className="mb-4 flex items-center justify-end gap-3"><AccountPlanStatus access={trialStatus} compact/><NotificationCenter userId={user.id}/></div>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={returnToPreviousPage} disabled={activeTab==='dashboard'&&!previousTabs.current.length}
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200"
+            aria-label="Go back to previous page"><ArrowLeft size={15}/> Back</button>
+          <div className="flex items-center gap-3"><AccountPlanStatus access={trialStatus} compact/><NotificationCenter userId={user.id}/></div>
+        </div>
 
         {hasPaidAccess===false ? (
           activeTab==='support' ? <SupportCenter userId={user.id} email={user.email}/> : activeTab==='settings' ? <Settings user={user} onUpdateProfile={handleUpdateProfile} onAppLockUpdated={setAppLockUpdatedAt} accountAccess={trialStatus} onViewPlans={()=>selectSidebarTab('billing')}/> : <SubscriptionBilling onAccessRefresh={refreshSubscriptionAccess} />
@@ -634,3 +646,4 @@ const App: React.FC = () => {
 };
 
 export default App;
+

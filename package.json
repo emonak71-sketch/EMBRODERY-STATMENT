@@ -1,7 +1,7 @@
 {
   "name": "embrodery-statement",
   "private": true,
-  "version": "1.0.23",
+  "version": "1.0.24",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -52,3 +52,4 @@
   },
   "description": "Embroidery Statement customer and owner desktop applications with signed update prompts"
 }
+

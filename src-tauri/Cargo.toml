@@ -1,6 +1,6 @@
 [package]
 name = "embroidery_statement"
-version = "1.0.23"
+version = "1.0.24"
 description = "Embroidery Statement customer and owner applications"
 authors = ["Embroidery Statement"]
 edition = "2021"
@@ -31,3 +31,4 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-updater = "2"
+
