@@ -1898,3 +1898,34 @@ body {
     display:none !important;
   }
 }
+
+
+/* Mobile side drawer sizing and safe-area support for short iPhone screens. */
+@media (max-width: 640px) {
+  .app-sidebar {
+    inset-block: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+  .app-sidebar > div:first-child {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding-top: max(1rem, env(safe-area-inset-top)) !important;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+  }
+  .app-sidebar > div:first-child > div:nth-child(2) {
+    margin-bottom: 1rem !important;
+  }
+  .app-sidebar > div:first-child > div:nth-child(3) {
+    flex: 1 0 12rem !important;
+  }
+  .app-sidebar > div:first-child > div:last-child {
+    flex: 0 0 auto !important;
+    margin-top: 1rem !important;
+  }
+}

@@ -76,6 +76,7 @@ const Ledger: React.FC<LedgerProps> = ({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSendingSMS, setIsSendingSMS] = useState(false);
   const [showDownloadSuccess, setShowDownloadSuccess] = useState(false);
+  const [downloadNotice, setDownloadNotice] = useState('Statement downloaded successfully');
   
   const [editingTxId, setEditingTxId] = useState<string | null>(null);
   const [editDate, setEditDate] = useState('');
@@ -219,6 +220,12 @@ const Ledger: React.FC<LedgerProps> = ({
     const node = ledgerRef.current;
     if (!node || isDownloading) return;
 
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // Open a tab inside the original tap gesture; iOS may refuse downloads
+    // started after the asynchronous canvas capture finishes.
+    const iosPreview = isIOS ? window.open('', '_blank') : null;
+
     setIsDownloading(true);
     const originalClassName = node.className;
     const originalStyle = node.getAttribute('style');
@@ -261,7 +268,7 @@ const Ledger: React.FC<LedgerProps> = ({
 
       const options = {
         quality: 0.95,
-        pixelRatio: 3,
+        pixelRatio: isIOS ? 2 : 3,
         backgroundColor: '#ffffff',
         cacheBust: true,
         filter: (element: HTMLElement) => !element.hasAttribute?.('data-statement-control'),
@@ -282,6 +289,9 @@ const Ledger: React.FC<LedgerProps> = ({
       let dataUrl: string;
       let fileExtension = 'jpg';
       try {
+        // Safari can return a blank first html-to-image capture; warm the
+        // renderer once before producing the file on iPhone/iPad.
+        if (isIOS) await htmlToImage.toPng(node, { ...options, quality: undefined });
         dataUrl = await htmlToImage.toJpeg(node, options);
       } catch (jpegError) {
         console.warn('JPEG statement export failed; trying PNG fallback.', jpegError);
@@ -295,8 +305,37 @@ const Ledger: React.FC<LedgerProps> = ({
       const safePartyName = (selectedParty?.name || 'Customer')
         .replace(/[\\/:*?"<>|]+/g, '-')
         .trim() || 'Customer';
+      const filename = `${safePartyName}_Statement_${date}.${fileExtension}`;
+      if (isIOS) {
+        const blob = await (await fetch(dataUrl)).blob();
+        const file = new File([blob], filename, { type: fileExtension === 'jpg' ? 'image/jpeg' : 'image/png' });
+        if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+          try {
+            await navigator.share({ files: [file], title: `${safePartyName} statement` });
+            iosPreview?.close();
+            setDownloadNotice('Statement ready to save or share');
+            setShowDownloadSuccess(true);
+            window.setTimeout(() => setShowDownloadSuccess(false), 5000);
+            return;
+          } catch (shareError) {
+            if (shareError instanceof DOMException && shareError.name === 'AbortError') {
+              iosPreview?.close();
+              return;
+            }
+            console.warn('iOS share sheet could not open; showing the image instead.', shareError);
+          }
+        }
+        if (iosPreview) {
+          const previewUrl = URL.createObjectURL(blob);
+          iosPreview.location.replace(previewUrl);
+          setDownloadNotice('Statement opened. Use Share to save it to Files or Photos.');
+          setShowDownloadSuccess(true);
+          window.setTimeout(() => setShowDownloadSuccess(false), 6000);
+          return;
+        }
+      }
       const link = document.createElement('a');
-      link.download = `${safePartyName}_Statement_${date}.${fileExtension}`;
+      link.download = filename;
       link.href = dataUrl;
       link.rel = 'noopener';
       document.body.appendChild(link);
@@ -306,6 +345,7 @@ const Ledger: React.FC<LedgerProps> = ({
       setShowDownloadSuccess(true);
       window.setTimeout(() => setShowDownloadSuccess(false), 3000);
     } catch (err) {
+      iosPreview?.close();
       console.error('Statement image export failed:', err);
       alert('Could not save the statement image. Please try again, or use CSV export as a backup.');
     } finally {
@@ -562,7 +602,7 @@ const Ledger: React.FC<LedgerProps> = ({
       {showDownloadSuccess && (
         <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] bg-slate-900 text-white px-8 py-4 rounded-full shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-6">
           <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Statement Downloaded Successfully</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">{downloadNotice}</span>
         </div>
       )}
 
