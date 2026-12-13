@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, FileText, Printer, X } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { Party, Transaction } from '../types';
@@ -93,12 +94,12 @@ const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[400] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-sm">
-      <div className="my-4 w-full max-w-4xl rounded-2xl bg-white p-4 shadow-2xl dark:bg-slate-900 sm:p-6">
+  return createPortal((
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center overflow-hidden bg-slate-950/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="transaction-invoice-title">
+      <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col rounded-2xl bg-white p-4 shadow-2xl dark:bg-slate-900 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-black text-slate-900 dark:text-white">Transaction Invoice</h2>
+            <h2 id="transaction-invoice-title" className="text-lg font-black text-slate-900 dark:text-white">Transaction Invoice</h2>
             <p className="mt-1 text-xs text-slate-500">{invoiceNumber}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -114,7 +115,7 @@ const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
           </div>
         </div>
         {error&&<div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</div>}
-        <div className="max-h-[75vh] overflow-auto rounded-xl bg-slate-100 p-3 dark:bg-slate-950">
+        <div className="min-h-0 flex-1 overflow-auto rounded-xl bg-slate-100 p-3 dark:bg-slate-950">
           <div ref={invoiceRef} className="mx-auto min-h-[680px] w-[760px] min-w-[760px] bg-white p-8 text-slate-900 sm:p-10">
             <div className="flex items-start justify-between gap-5 border-b-2 border-slate-900 pb-6">
               <div>
@@ -170,7 +171,8 @@ const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 };
 
 export default TransactionInvoice;
+
