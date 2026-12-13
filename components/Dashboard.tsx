@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { matchesTransaction } from '../services/transactionRules';
 import { Landmark, TrendingUp, TrendingDown, Package, CreditCard, Wallet, Users, ArrowLeft, ChevronRight } from 'lucide-react';
 import { User, Party, Transaction, TabType } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -22,6 +23,7 @@ const Dashboard: React.FC<{
   
   const [viewMode, setViewMode] = useState<'overview' | 'outstanding' | 'collected' | 'collected_party' | 'total_work'>('overview');
   const [selectedCollectedPartyId, setSelectedCollectedPartyId] = useState<string | null>(null);
+  const [paymentSearch, setPaymentSearch] = useState('');
 
   // Calculate outstanding per party and sort descending
   const outstandingParties = useMemo(() => {
@@ -234,6 +236,7 @@ const Dashboard: React.FC<{
 
   if (viewMode === 'collected_party') {
     const p = parties.find(p => p.id === selectedCollectedPartyId);
+    const visiblePayments = partyPayments.filter(tx => matchesTransaction(tx, p?.name ?? '', paymentSearch));
     return (
       <div className="space-y-6 pt-14 md:pt-0 animate-in fade-in">
         <div className="flex items-center gap-4">
@@ -251,7 +254,9 @@ const Dashboard: React.FC<{
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {partyPayments.map((tx) => (
+            <input type="search" aria-label="Search payments" placeholder="Date, memo or party" value={paymentSearch}
+              onChange={event => setPaymentSearch(event.target.value)} className="m-4 rounded-lg border bg-transparent px-3 py-2 text-sm" />
+            {visiblePayments.map((tx) => (
               <div key={tx.id} className="flex justify-between items-center p-5">
                 <div>
                   <p className="text-xs font-bold text-slate-400 mb-1">{tx.date}</p>
@@ -262,7 +267,7 @@ const Dashboard: React.FC<{
                 </div>
               </div>
             ))}
-            {partyPayments.length === 0 && (
+            {visiblePayments.length === 0 && (
               <div className="p-8 text-center text-slate-500 text-sm font-bold">No payments recorded.</div>
             )}
           </div>

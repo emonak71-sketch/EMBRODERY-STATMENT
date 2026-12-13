@@ -398,22 +398,15 @@ const App: React.FC = () => {
     }
   };
 
-  const handleAddTransaction = async (data: Omit<Transaction, 'id' | 'created_at'>) => {
-    try {
-      await dbService.addTransaction(data);
-      await refreshData();
-    } catch (err: any) {
-      alert(`Error adding transaction: ${err.message || 'Unknown error'}`);
-    }
+  const handleAddTransaction = async (data: Omit<Transaction, 'id' | 'created_at'>, confirmed: boolean) => {
+    const result = await dbService.addTransaction(data, confirmed);
+    if (result.status === 'saved') await refreshData();
+    return result;
   };
 
   const handleEditTransaction = async (id: string, updates: Partial<Transaction>) => {
-    try {
-      await dbService.updateTransaction(id, updates);
-      await refreshData();
-    } catch (err: any) {
-      alert(`Error updating transaction: ${err.message || 'Unknown error'}`);
-    }
+    await dbService.updateTransaction(id, updates);
+    await refreshData();
   };
 
   const [txToDelete, setTxToDelete] = useState<string | null>(null);
@@ -561,6 +554,8 @@ const App: React.FC = () => {
             setActiveTab={setActiveTab}
             parties={parties} 
             selectedParty={selectedParty} 
+            allTransactions={transactions}
+            onSelectParty={setSelectedParty}
             transactions={selectedParty ? transactions.filter(t => t.party_id === selectedParty.id) : []}
             user={user}
             onAddTransaction={handleAddTransaction}

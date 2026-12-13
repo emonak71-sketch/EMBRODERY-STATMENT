@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { matchesTransaction } from '../services/transactionRules';
 import { ChevronRight, ArrowLeft, Calendar, FileText } from 'lucide-react';
 import { Transaction, Party } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -12,6 +13,7 @@ interface MonthlyCollectionsProps {
 const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, parties, setActiveTab }) => {
   const { t } = useLanguage();
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const [transactionSearch, setTransactionSearch] = useState('');
 
   // Group transactions by month
   const monthlyData = useMemo(() => {
@@ -106,6 +108,8 @@ const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, p
         <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">{t('all_memos')}</h3>
+             <input type="search" aria-label="Search transactions" placeholder="Date, memo or party" value={transactionSearch}
+               onChange={event => setTransactionSearch(event.target.value)} className="mt-2 rounded-lg border bg-transparent px-3 py-2 text-sm" />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -120,7 +124,7 @@ const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, p
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50 text-sm font-bold">
-                {monthDetails.transactions.map(tx => (
+                {monthDetails.transactions.filter(tx => matchesTransaction(tx, tx.partyName, transactionSearch)).map(tx => (
                   <tr key={tx.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/20 transition-colors">
                     <td className="p-4 whitespace-nowrap text-slate-600 dark:text-slate-300">
                       {new Date(tx.date).toLocaleDateString('en-GB')}

@@ -2,6 +2,7 @@
 // Import supabaseUrl directly to fix protected property access error
 import { supabase, supabaseUrl } from './supabaseClient';
 import { Party, Transaction } from '../types';
+import type { TransactionSaveResult } from './transactionRules';
 
 const isConfigured = () => {
   return !supabaseUrl.includes('placeholder-project.supabase.co');
@@ -177,9 +178,7 @@ export const dbService = {
     return true;
   },
 
-  addTransaction: async (tx: Omit<Transaction, 'id' | 'created_at'>) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
+  addTransaction: async (tx: Omit<Transaction, 'id' | 'created_at'>, confirmDuplicatePayment: boolean): Promise<TransactionSaveResult> => {
     const payload = {
       party_id: tx.party_id,
       date: tx.date,
@@ -188,12 +187,14 @@ export const dbService = {
       pcs: tx.pcs || 0,
       rate: tx.rate || 0,
       credit: tx.credit || 0,
-      payment: tx.payment || 0,
-      ...(userId ? { user_id: userId } : {})
+      payment: tx.payment || 0
     };
-    const { data, error } = await supabase.from('Transactions').insert([payload]).select();
+    const { data, error } = await supabase.rpc('add_statement_transaction', {
+      entry: payload,
+      confirm_duplicate_payment: confirmDuplicatePayment,
+    });
     if (error) throw handleDbError(error, 'adding transaction');
-    return data?.[0];
+    return data as TransactionSaveResult;
   },
 
   updateTransaction: async (id: string, updates: Partial<Transaction>) => {
