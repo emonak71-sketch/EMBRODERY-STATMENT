@@ -1,7 +1,7 @@
 
 import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, ReceiptText, Trash2, Download, Loader2, CheckCircle2, Landmark, Phone, Edit2, Check, X, ArrowLeft } from 'lucide-react';
+import { Plus, ReceiptText, Trash2, Download, Loader2, CheckCircle2, Landmark, Phone, Edit2, Check, X, ArrowLeft, MoreVertical } from 'lucide-react';
 import { Party, Transaction, User as UserType } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import * as htmlToImage from 'html-to-image';
@@ -13,6 +13,25 @@ import { dhakaDate } from '../desktop/accountingCore';
 const walletMethods = ['bKash', 'Nagad', 'Rocket', 'Upay'];
 const paymentMethods = ['Cash', ...walletMethods, 'Bank'];
 const banks = ['AB Bank', 'Agrani Bank', 'Bank Asia', 'BRAC Bank', 'City Bank', 'Dhaka Bank', 'Dutch-Bangla Bank', 'Eastern Bank', 'IFIC Bank', 'Islami Bank Bangladesh', 'Janata Bank', 'Mutual Trust Bank', 'Prime Bank', 'Pubali Bank', 'Rupali Bank', 'Sonali Bank', 'Standard Chartered', 'Trust Bank', 'United Commercial Bank'];
+
+const dateForInput = (isoDate: string) => {
+  const [year, month, day] = isoDate.slice(0, 10).split('-');
+  return day && month && year ? `${day}/${month}/${year}` : '';
+};
+
+const dateForStorage = (input: string) => {
+  const parts = input.trim().replace(/-/g, '/').split('/');
+  if (parts.length !== 3 || parts.some(part => !/^\d+$/.test(part))) return '';
+  const [day, month, year] = parts.map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+};
+
+const formatTypedDate = (value: string) => {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  return digits.length <= 2 ? digits : digits.length <= 4 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+};
 
 interface LedgerProps {
   setActiveTab?: (tab: string) => void;
@@ -33,7 +52,7 @@ const Ledger: React.FC<LedgerProps> = ({
   onAddTransaction, onEditTransaction, onDeleteTransaction, onSendSMS, setActiveTab
 }) => {
   const { t } = useLanguage();
-  const [date, setDate] = useState(() => dhakaDate());
+  const [date, setDate] = useState(() => dateForInput(dhakaDate()));
   const [billNo, setBillNo] = useState('');
   const [amount, setAmount] = useState<string>('');
   const [entryType, setEntryType] = useState<'work' | 'payment'>('work');
@@ -60,6 +79,7 @@ const Ledger: React.FC<LedgerProps> = ({
   
   const [editingTxId, setEditingTxId] = useState<string | null>(null);
   const [editDate, setEditDate] = useState('');
+  const [openTransactionMenu, setOpenTransactionMenu] = useState<string | null>(null);
   const [showQuickEntry, setShowQuickEntry] = useState(false);
   const [invoiceTransaction, setInvoiceTransaction] = useState<Transaction | null>(null);
 
@@ -70,7 +90,8 @@ const Ledger: React.FC<LedgerProps> = ({
     setEntryError('');
     setMemoConflict(undefined);
     const val = Number(amount);
-    if (!date || !Number.isFinite(val) || val <= 0) {
+    const storedDate = dateForStorage(date);
+    if (!storedDate || !Number.isFinite(val) || val <= 0) {
       setEntryError('Enter a date and a positive amount.');
       return;
     }
@@ -101,7 +122,7 @@ const Ledger: React.FC<LedgerProps> = ({
         .filter(Boolean).join(' · ');
       const result = await onAddTransaction({
         party_id: selectedParty.id,
-        date,
+        date: storedDate,
         bill_no: isWork ? BigInt(memo).toString() : 'N/A',
         details: isWork ? 'Embroidery Work' : paymentDetails,
         pcs: 0,
@@ -145,16 +166,21 @@ const Ledger: React.FC<LedgerProps> = ({
 
   const handleStartEdit = (tx: Transaction) => {
     setEditingTxId(tx.id);
-    setEditDate(tx.date.slice(0, 10));
+    setEditDate(dateForInput(tx.date));
   };
 
   const handleSaveEdit = async (tx: Transaction) => {
-    if (editingTxId !== tx.id || !editDate) return;
-    if (editDate !== tx.date.slice(0, 10)) {
-      if (Number(tx.payment) && duplicatePayment(allTransactions, tx.party_id, editDate, tx.id) &&
+    if (editingTxId !== tx.id) return;
+    const storedDate = dateForStorage(editDate);
+    if (!storedDate) {
+      window.alert('Enter a valid date as DD/MM/YYYY.');
+      return;
+    }
+    if (storedDate !== tx.date.slice(0, 10)) {
+      if (Number(tx.payment) && duplicatePayment(allTransactions, tx.party_id, storedDate, tx.id) &&
         !window.confirm('A payment already exists for this party on this date. Save the date change?')) return;
       try {
-        await onEditTransaction(tx.id, { date: editDate });
+        await onEditTransaction(tx.id, { date: storedDate });
       } catch (err) {
         window.alert(err instanceof Error ? err.message : 'Could not update the transaction date.');
         return;
@@ -331,28 +357,37 @@ const Ledger: React.FC<LedgerProps> = ({
                    <div className="flex-1 min-w-0">
                       {editingTxId === e.id ? (
                         <div className="flex gap-2">
-                          <input type="date" aria-label="Transaction date" className="w-full bg-white dark:bg-slate-900 p-1 text-[11px] border rounded" value={editDate} onChange={(ev) => setEditDate(ev.target.value)} />
+                          <input type="text" inputMode="numeric" placeholder="DD/MM/YYYY" aria-label="Transaction date (DD/MM/YYYY)" className="w-full bg-white dark:bg-slate-900 p-1 text-[11px] border rounded" value={editDate} onChange={(ev) => setEditDate(formatTypedDate(ev.target.value))} />
                         </div>
                       ) : (
                         <div className="text-sm font-bold truncate">
                           <span className="text-slate-400 text-[10px] mr-2">{new Date(e.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })}</span>
-                          <span className="text-[10px] text-slate-500 bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded mr-2 font-mono">#{e.bill_no}</span>
+                          <span className="text-[10px] text-slate-500 bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded mr-2 font-mono">#
+                            {query.trim() && e.bill_no?.toLowerCase().includes(query.trim().toLowerCase())
+                              ? <mark className="rounded bg-amber-300 px-0.5 text-slate-950">{e.bill_no}</mark>
+                              : e.bill_no}
+                          </span>
                           <span className={`${e.credit > 0 ? 'text-primary-600' : 'text-emerald-600'} text-sm font-black`}>৳{e.credit || e.payment}</span>
                         </div>
                       )}
                    </div>
-                   <div className="flex items-center gap-1">
+                   <div className="relative flex items-center gap-1">
                      {editingTxId === e.id ? (
                         <>
                           <button onClick={() => handleSaveEdit(e)} className="p-1.5 text-emerald-500 hover:bg-emerald-50 rounded-lg"><Check className="w-4 h-4" /></button>
                           <button onClick={() => setEditingTxId(null)} className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg"><X className="w-4 h-4" /></button>
                         </>
                      ) : (
-                        <>
-                          <button onClick={() => setInvoiceTransaction(e)} title="View transaction invoice" aria-label="View transaction invoice" className="p-1.5 text-slate-400 hover:text-sky-600 hover:bg-white rounded-lg transition-all"><ReceiptText className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => handleStartEdit(e)} aria-label="Edit transaction date" title="Edit transaction date" className="p-1.5 text-slate-500 hover:text-primary-500 hover:bg-white rounded-lg transition-all"><Edit2 className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => onDeleteTransaction(e.id)} title="Delete transaction" className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-white rounded-lg opacity-0 group-hover:opacity-100 transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
-                        </>
+                        <button type="button" aria-label="Transaction options" aria-expanded={openTransactionMenu === e.id}
+                          onClick={() => setOpenTransactionMenu(openTransactionMenu === e.id ? null : e.id)}
+                          className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-primary-600"><MoreVertical className="h-4 w-4" /></button>
+                     )}
+                     {openTransactionMenu === e.id && editingTxId !== e.id && (
+                       <div role="menu" className="absolute right-0 top-9 z-20 min-w-40 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl dark:border-slate-700 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150">
+                         <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); setInvoiceTransaction(e); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><ReceiptText className="h-3.5 w-3.5" /> View details</button>
+                         <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); handleStartEdit(e); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><Edit2 className="h-3.5 w-3.5" /> Edit date</button>
+                         <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); onDeleteTransaction(e.id); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                       </div>
                      )}
                    </div>
                  </div>
@@ -504,7 +539,7 @@ const Ledger: React.FC<LedgerProps> = ({
                               onClick={() => handleStartEdit(entry)}><Edit2 className="w-3 h-3" /></button>}
                             {editingTxId === entry.id && (
                               <span data-statement-control className="no-print flex flex-wrap justify-center gap-1">
-                                <input type="date" aria-label="Edit statement transaction date" value={editDate} onChange={event => setEditDate(event.target.value)} />
+                                <input type="text" inputMode="numeric" placeholder="DD/MM/YYYY" aria-label="Edit statement transaction date (DD/MM/YYYY)" value={editDate} onChange={event => setEditDate(formatTypedDate(event.target.value))} />
                                 <button type="button" onClick={() => handleSaveEdit(entry)}>Save</button>
                                 <button type="button" onClick={() => setEditingTxId(null)}>Cancel</button>
                               </span>
@@ -589,7 +624,7 @@ const Ledger: React.FC<LedgerProps> = ({
                 <button type="button" onClick={() => setEntryType('payment')} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${entryType === 'payment' ? 'bg-white dark:bg-slate-700 shadow-md text-emerald-600' : 'text-slate-500'}`}>{t('payment')}</button>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <input required aria-label="Date" type="date" value={date} onChange={e => setDate(e.target.value)} className="bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3.5 text-xs font-bold w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all" />
+                <input required aria-label="Date (DD/MM/YYYY)" type="text" inputMode="numeric" placeholder="DD/MM/YYYY" value={date} onChange={e => setDate(formatTypedDate(e.target.value))} className="bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3.5 text-xs font-bold w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all" />
                 {entryType === 'work' && <input type="text" inputMode="numeric" aria-label="Memo number" placeholder={suggestedMemo} value={billNo}
                   onChange={e => { setBillNo(e.target.value); setMemoConflict(undefined); }} className="bg-slate-50 dark:bg-slate-800 rounded-xl p-3.5 text-xs font-bold w-full" />}
               </div>
@@ -639,7 +674,7 @@ const Ledger: React.FC<LedgerProps> = ({
               </button>
               </fieldset>
               {entryError && <p role="alert" className="text-sm text-rose-600">{entryError}</p>}
-              {memoConflict && <div role="alert" className="text-sm text-rose-600">
+              {memoConflict && <div role="alert" className="animate-in fade-in zoom-in-95 duration-200 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 shadow-lg dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
                 Memo {memoConflict.bill_no} already belongs to{' '}
                 {conflictingParty && onSelectParty ? <button type="button" className="underline font-semibold" onClick={() => {
                   setReturnEntry({ party: selectedParty, query, view });
@@ -649,7 +684,7 @@ const Ledger: React.FC<LedgerProps> = ({
                   setInvoiceTransaction(null);
                   setShowQuickEntry(false);
                   onSelectParty(conflictingParty);
-                }}>{conflictingParty.name}</button> : 'an existing party'}.
+                }}>{conflictingParty.name}</button> : 'an existing party'}. Search is set to this memo and matching work is highlighted.
               </div>}
               {confirmPayment && <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
                 <p>This party already has a payment on this date. Save an additional payment?</p>
@@ -677,3 +712,4 @@ const Ledger: React.FC<LedgerProps> = ({
 };
 
 export default Ledger;
+
