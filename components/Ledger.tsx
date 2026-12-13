@@ -1,7 +1,7 @@
 
 import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, ReceiptText, Trash2, Download, Loader2, CheckCircle2, Landmark, Phone, Edit2, Check, X, ArrowLeft, MoreVertical } from 'lucide-react';
+import { Plus, ReceiptText, Trash2, Download, Loader2, CheckCircle2, Landmark, Phone, Edit2, X, ArrowLeft, MoreVertical } from 'lucide-react';
 import { Party, Transaction, User as UserType } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import * as htmlToImage from 'html-to-image';
@@ -79,6 +79,8 @@ const Ledger: React.FC<LedgerProps> = ({
   
   const [editingTxId, setEditingTxId] = useState<string | null>(null);
   const [editDate, setEditDate] = useState('');
+  const [editBillNo, setEditBillNo] = useState('');
+  const [editAmount, setEditAmount] = useState('');
   const [openTransactionMenu, setOpenTransactionMenu] = useState<string | null>(null);
   const [showQuickEntry, setShowQuickEntry] = useState(false);
   const [invoiceTransaction, setInvoiceTransaction] = useState<Transaction | null>(null);
@@ -167,6 +169,8 @@ const Ledger: React.FC<LedgerProps> = ({
   const handleStartEdit = (tx: Transaction) => {
     setEditingTxId(tx.id);
     setEditDate(dateForInput(tx.date));
+    setEditBillNo(tx.credit > 0 && tx.bill_no !== 'N/A' ? tx.bill_no : '');
+    setEditAmount(String(tx.credit > 0 ? tx.credit : tx.payment));
   };
 
   const handleSaveEdit = async (tx: Transaction) => {
@@ -176,15 +180,37 @@ const Ledger: React.FC<LedgerProps> = ({
       window.alert('Enter a valid date as DD/MM/YYYY.');
       return;
     }
-    if (storedDate !== tx.date.slice(0, 10)) {
-      if (Number(tx.payment) && duplicatePayment(allTransactions, tx.party_id, storedDate, tx.id) &&
-        !window.confirm('A payment already exists for this party on this date. Save the date change?')) return;
-      try {
-        await onEditTransaction(tx.id, { date: storedDate });
-      } catch (err) {
-        window.alert(err instanceof Error ? err.message : 'Could not update the transaction date.');
+    const newAmount = Number(editAmount);
+    if (!Number.isFinite(newAmount) || newAmount <= 0) {
+      window.alert('Enter a positive amount.');
+      return;
+    }
+    const updates: Partial<Transaction> = {
+      date: storedDate,
+      credit: tx.credit > 0 ? newAmount : 0,
+      payment: tx.payment > 0 ? newAmount : 0,
+    };
+    if (tx.credit > 0) {
+      const memo = editBillNo.trim();
+      if (!/^\d+$/.test(memo)) {
+        window.alert('Enter a numeric memo number.');
         return;
       }
+      const duplicate = duplicateMemo(allTransactions.filter(other => other.id !== tx.id), memo);
+      if (duplicate) {
+        const party = parties.find(item => item.id === duplicate.party_id);
+        window.alert(`Memo ${memo} already belongs to ${party?.name || 'another party'}.`);
+        return;
+      }
+      updates.bill_no = BigInt(memo).toString();
+    }
+    if (Number(tx.payment) && storedDate !== tx.date.slice(0, 10) && duplicatePayment(allTransactions, tx.party_id, storedDate, tx.id) &&
+      !window.confirm('A payment already exists for this party on this date. Save the date change?')) return;
+    try {
+      await onEditTransaction(tx.id, updates);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not update the transaction.');
+      return;
     }
     setEditingTxId(null);
   };
@@ -342,63 +368,9 @@ const Ledger: React.FC<LedgerProps> = ({
   };
 
   return (
-    <div className="flex min-w-0 w-full max-w-full flex-col xl:flex-row gap-6 pb-20">
-      
-            {/* Forms Area / Transaction History Wrapper */}
-      <div className="w-full xl:w-[300px] space-y-4 no-print order-2 xl:order-2 xl:sticky xl:top-4 self-start">
-        
-{/* Transaction History */}
-        {selectedParty && (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-sm">
-             <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Recent Transactions</h3>
-             <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1 scrollbar-thin">
-               {visibleEntries.slice().reverse().map(e => (
-                 <div key={e.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800 group border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all">
-                   <div className="flex-1 min-w-0">
-                      {editingTxId === e.id ? (
-                        <div className="flex gap-2">
-                          <input type="text" inputMode="numeric" placeholder="DD/MM/YYYY" aria-label="Transaction date (DD/MM/YYYY)" className="w-full bg-white dark:bg-slate-900 p-1 text-[11px] border rounded" value={editDate} onChange={(ev) => setEditDate(formatTypedDate(ev.target.value))} />
-                        </div>
-                      ) : (
-                        <div className="text-sm font-bold truncate">
-                          <span className="text-slate-400 text-[10px] mr-2">{new Date(e.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })}</span>
-                          <span className="text-[10px] text-slate-500 bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded mr-2 font-mono">#
-                            {query.trim() && e.bill_no?.toLowerCase().includes(query.trim().toLowerCase())
-                              ? <mark className="rounded bg-amber-300 px-0.5 text-slate-950">{e.bill_no}</mark>
-                              : e.bill_no}
-                          </span>
-                          <span className={`${e.credit > 0 ? 'text-primary-600' : 'text-emerald-600'} text-sm font-black`}>৳{e.credit || e.payment}</span>
-                        </div>
-                      )}
-                   </div>
-                   <div className="relative flex items-center gap-1">
-                     {editingTxId === e.id ? (
-                        <>
-                          <button onClick={() => handleSaveEdit(e)} className="p-1.5 text-emerald-500 hover:bg-emerald-50 rounded-lg"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => setEditingTxId(null)} className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg"><X className="w-4 h-4" /></button>
-                        </>
-                     ) : (
-                        <button type="button" aria-label="Transaction options" aria-expanded={openTransactionMenu === e.id}
-                          onClick={() => setOpenTransactionMenu(openTransactionMenu === e.id ? null : e.id)}
-                          className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-primary-600"><MoreVertical className="h-4 w-4" /></button>
-                     )}
-                     {openTransactionMenu === e.id && editingTxId !== e.id && (
-                       <div role="menu" className="absolute right-0 top-9 z-20 min-w-40 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl dark:border-slate-700 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150">
-                         <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); setInvoiceTransaction(e); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><ReceiptText className="h-3.5 w-3.5" /> View details</button>
-                         <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); handleStartEdit(e); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><Edit2 className="h-3.5 w-3.5" /> Edit date</button>
-                         <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); onDeleteTransaction(e.id); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
-                       </div>
-                     )}
-                   </div>
-                 </div>
-               ))}
-             </div>
-          </div>
-        )}
-      </div>
-
-      {/* Memo Display Area */}
-      <div className="flex-1 min-w-0 w-full order-1 xl:order-1">
+    <div className="flex min-w-0 w-full max-w-full gap-6 pb-20">
+      {/* Main statement and transaction history */}
+      <div className="flex-1 min-w-0 w-full">
         {!selectedParty ? (
           <div className="h-40 bg-white dark:bg-slate-900 rounded-[2rem] flex flex-col items-center justify-center p-6 text-center border border-slate-200 dark:border-slate-800">
             <Landmark className="w-8 h-8 text-slate-200 mb-2" />
@@ -534,21 +506,23 @@ const Ledger: React.FC<LedgerProps> = ({
                           <td className="py-4 px-4 font-medium text-slate-700">{new Date(entry.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}</td>
                           <td className="py-4 px-4 font-medium text-slate-700 text-center">
                             {entry.bill_no}
-                            {onSelectParty && <button type="button" data-statement-control aria-label="Edit transaction date" title="Edit transaction date"
-                              className="no-print ml-1 p-1 inline-flex align-middle text-slate-500 hover:text-primary-600"
-                              onClick={() => handleStartEdit(entry)}><Edit2 className="w-3 h-3" /></button>}
-                            {editingTxId === entry.id && (
-                              <span data-statement-control className="no-print flex flex-wrap justify-center gap-1">
-                                <input type="text" inputMode="numeric" placeholder="DD/MM/YYYY" aria-label="Edit statement transaction date (DD/MM/YYYY)" value={editDate} onChange={event => setEditDate(formatTypedDate(event.target.value))} />
-                                <button type="button" onClick={() => handleSaveEdit(entry)}>Save</button>
-                                <button type="button" onClick={() => setEditingTxId(null)}>Cancel</button>
-                              </span>
-                            )}
                           </td>
                           <td className="py-4 px-4 text-right font-medium text-slate-700">{entry.credit > 0 ? entry.credit.toLocaleString() : '-'}</td>
                           <td className="py-4 px-4 text-right font-medium text-slate-700">{entry.payment > 0 ? entry.payment.toLocaleString() : '-'}</td>
                           <td className={`py-4 px-4 text-right font-semibold ${entry.running_balance > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                            {entry.running_balance.toLocaleString()}
+                            <div className="flex items-center justify-end gap-2">
+                              <span>{entry.running_balance.toLocaleString()}</span>
+                              <div className="relative no-print" data-statement-control>
+                                <button type="button" aria-label={`Options for transaction ${entry.bill_no}`} aria-expanded={openTransactionMenu === entry.id}
+                                  onClick={() => setOpenTransactionMenu(openTransactionMenu === entry.id ? null : entry.id)}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-primary-600"><MoreVertical className="h-4 w-4" /></button>
+                                {openTransactionMenu === entry.id && <div role="menu" className="absolute right-0 top-8 z-30 min-w-40 rounded-xl border border-slate-200 bg-white p-1.5 text-left text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-150">
+                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); setInvoiceTransaction(entry); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><ReceiptText className="h-3.5 w-3.5" /> View details</button>
+                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); handleStartEdit(entry); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><Edit2 className="h-3.5 w-3.5" /> Edit</button>
+                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); void onDeleteTransaction(entry.id); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                                </div>}
+                              </div>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -697,6 +671,21 @@ const Ledger: React.FC<LedgerProps> = ({
           </div>
         </div>,
         document.body
+      )}
+      {editingTxId && createPortal(
+        (() => {
+          const transaction = allTransactions.find(item => item.id === editingTxId);
+          if (!transaction) return null;
+          return <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="edit-transaction-title" data-statement-control>
+            <form onSubmit={event => { event.preventDefault(); void handleSaveEdit(transaction); }} className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-center justify-between"><h3 id="edit-transaction-title" className="text-lg font-bold">Edit transaction</h3><button type="button" aria-label="Close" onClick={() => setEditingTxId(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button></div>
+              <label className="block space-y-1 text-sm font-medium">Date <span className="text-slate-400">(DD/MM/YYYY)</span><input autoFocus required inputMode="numeric" placeholder="DD/MM/YYYY" value={editDate} onChange={event => setEditDate(formatTypedDate(event.target.value))} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>
+              {transaction.credit > 0 && <label className="block space-y-1 text-sm font-medium">Memo number<input required inputMode="numeric" value={editBillNo} onChange={event => setEditBillNo(event.target.value)} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>}
+              <label className="block space-y-1 text-sm font-medium">Amount (৳)<input type="number" min="0.01" step="any" required value={editAmount} onChange={event => setEditAmount(event.target.value)} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingTxId(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button><button type="submit" className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Save changes</button></div>
+            </form>
+          </div>;
+        })(), document.body
       )}
       {invoiceTransaction && selectedParty && (
         <TransactionInvoice
