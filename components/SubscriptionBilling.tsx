@@ -370,7 +370,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
     </a>
     <p className="text-xs leading-5 text-sky-900 dark:text-sky-100">After sending payment, open the WhatsApp message and press Send. It includes your Gmail, selected plan, duration, amount and payment method. The owner verifies payment and activates access.</p>
     <p className="flex items-start gap-2 text-xs text-sky-800 dark:text-sky-200"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>Never share your bKash/Nagad PIN or OTP. Your account data stays saved if access expires.</p>
-   </section>
+   </section>}
 
    {!isAdmin&&<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>Previous Subscription Payments</div>
