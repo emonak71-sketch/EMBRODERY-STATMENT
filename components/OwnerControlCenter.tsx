@@ -33,7 +33,7 @@ const OwnerControlCenter: React.FC<{user:OwnerUser;onLogout:()=>void}> = ({user,
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90 sm:px-6">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <img src="/embroidery-statement-hoop-logo.jpg" alt="" className="h-10 w-10 rounded-xl bg-slate-950 p-1.5"/>
+            <img src="/embroidery-statement-hoop-logo-v2.jpg" alt="" className="h-10 w-10 rounded-xl bg-slate-950 p-1.5"/>
             <div className="min-w-0"><div className="truncate text-sm font-black tracking-tight">EMBROIDERY STATEMENT</div><div className="text-[9px] font-black uppercase tracking-[.2em] text-sky-600">Owner Control Center</div></div>
           </div>
           <div className="flex items-center gap-2">

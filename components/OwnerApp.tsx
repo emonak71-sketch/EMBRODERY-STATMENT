@@ -101,7 +101,7 @@ const OwnerApp: React.FC = () => {
         <section className="owner-auth-panel grid w-full overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.06] shadow-2xl backdrop-blur-xl md:grid-cols-[1.05fr_.95fr]">
           <div className="hidden flex-col justify-between bg-gradient-to-br from-blue-950 to-slate-950 p-10 md:flex">
             <div>
-              <img src="/embroidery-statement-hoop-logo.jpg" alt="Embroidery Statement" className="mb-8 h-16 w-16 rounded-2xl bg-white p-2" />
+              <img src="/embroidery-statement-hoop-logo-v2.jpg" alt="Embroidery Statement" className="mb-8 h-16 w-16 rounded-2xl bg-white p-2" />
               <div className="text-xs font-black uppercase tracking-[.25em] text-sky-300">Business Operations</div>
               <h1 className="mt-4 text-4xl font-black leading-tight">Owner Control Center</h1>
               <p className="mt-4 max-w-sm text-sm leading-7 text-slate-300">Manage customers, activate subscriptions, monitor support requests and keep every customer application in sync.</p>
@@ -109,7 +109,7 @@ const OwnerApp: React.FC = () => {
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-400"><ShieldCheck size={16} className="text-emerald-400" /> Owner identity is verified by Supabase on every session.</div>
           </div>
           <div className="p-7 sm:p-10">
-            <div className="mb-8 md:hidden"><img src="/embroidery-statement-hoop-logo.jpg" alt="Embroidery Statement" className="mb-4 h-14 w-14 rounded-2xl bg-white p-2" /></div>
+            <div className="mb-8 md:hidden"><img src="/embroidery-statement-hoop-logo-v2.jpg" alt="Embroidery Statement" className="mb-4 h-14 w-14 rounded-2xl bg-white p-2" /></div>
             <div className="mb-8">
               <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.2em] text-sky-200"><LockKeyhole size={12}/> Private administration</div>
               <h2 className="text-2xl font-black">{recovering ? 'Reset owner password' : 'Owner sign in'}</h2>

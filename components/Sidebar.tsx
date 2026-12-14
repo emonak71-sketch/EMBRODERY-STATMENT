@@ -87,7 +87,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex min-w-0 items-center gap-3 font-black text-lg text-slate-900 dark:text-white uppercase tracking-tighter">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-slate-950 shadow-md shadow-sky-500/20 ring-1 ring-sky-400/30">
                 <img
-                  src="/embroidery-statement-hoop-logo.jpg"
+                  src="/embroidery-statement-hoop-logo-v2.jpg"
                   alt="Embroidery Statement"
                   className="h-full w-full object-contain p-1"
                 />

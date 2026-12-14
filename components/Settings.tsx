@@ -169,7 +169,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdateProfile, onAppLockUpd
 
       <section aria-label="About Embroidery Statement" className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-4">
-          <img src="/embroidery-statement-hoop-logo.jpg" alt="Embroidery Statement logo" className="h-16 w-16 rounded-2xl object-contain" />
+          <img src="/embroidery-statement-hoop-logo-v2.jpg" alt="Embroidery Statement logo" className="h-16 w-16 rounded-2xl object-contain" />
           <div>
             <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">About Embroidery Statement</h3>
             <p className="mt-1 text-xs text-slate-500">Brand identity &amp; application information</p>

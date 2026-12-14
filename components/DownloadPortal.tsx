@@ -309,7 +309,7 @@ const DownloadPortal: React.FC = () => {
 
         <nav className="sticky top-0 z-40 mx-auto flex max-w-7xl items-center justify-between border-b border-white/10 bg-[#06152e]/85 px-5 py-4 backdrop-blur-2xl sm:px-8 lg:px-10">
           <a href="/" className="flex min-w-0 items-center gap-3" aria-label="Embroidery Statement home">
-            <img src="/embroidery-statement-hoop-logo.jpg" alt="" className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-lg shadow-sky-950/30" />
+            <img src="/embroidery-statement-hoop-logo-v2.jpg" alt="" className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-lg shadow-sky-950/30" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-black tracking-tight sm:text-base">EMBROIDERY STATEMENT</span>
               <span className="block text-[9px] font-bold uppercase tracking-[.25em] text-sky-300">Business management suite</span>
@@ -639,7 +639,7 @@ const DownloadPortal: React.FC = () => {
             <div className="download-float relative rounded-[2rem] border border-white/15 bg-gradient-to-br from-white/[.16] to-white/[.035] p-3 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-4">
               <div className="flex items-center justify-between border-b border-white/10 px-3 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <img src="/embroidery-statement-hoop-logo.jpg" alt="" className="h-7 w-7 rounded-lg bg-white p-1" />
+                  <img src="/embroidery-statement-hoop-logo-v2.jpg" alt="" className="h-7 w-7 rounded-lg bg-white p-1" />
                   <div>
                     <div className="text-[10px] font-black tracking-wide text-white">EMBROIDERY STATEMENT</div>
                     <div className="mt-0.5 text-[8px] font-semibold uppercase tracking-[.18em] text-slate-400">Interface preview</div>
@@ -903,7 +903,7 @@ const DownloadPortal: React.FC = () => {
         <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-blue-500/15 blur-[90px]"/>
         <div className="relative mx-auto flex max-w-7xl flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <img src="/embroidery-statement-hoop-logo.jpg" alt="" className="h-11 w-11 rounded-xl bg-white p-1.5"/>
+            <img src="/embroidery-statement-hoop-logo-v2.jpg" alt="" className="h-11 w-11 rounded-xl bg-white p-1.5"/>
             <div>
               <div className="text-xs font-black tracking-[.12em] text-white">EMBROIDERY STATEMENT</div>
               <div className="mt-1 text-[9px] font-semibold text-slate-400">Business management suite · Official downloads</div>

@@ -26,7 +26,7 @@ const NotificationCenter:React.FC<{userId:string}> = ({userId}) => {
         if(isTauriApp()){
           void desktopInvoke('desktop_notify_message',{title:notice.title,body:notice.body}).catch(()=>undefined);
         }else if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
-          try{new Notification(notice.title,{body:notice.body,icon:'/embroidery-statement-hoop-logo.jpg'});}catch{}
+          try{new Notification(notice.title,{body:notice.body,icon:'/embroidery-statement-hoop-logo-v2.jpg'});}catch{}
         }
       }).subscribe();
     return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);void supabase.removeChannel(channel);};
