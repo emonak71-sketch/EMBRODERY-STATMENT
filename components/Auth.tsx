@@ -118,7 +118,7 @@ const Auth: React.FC<AuthProps> = ({
         else {
           setMode('verify');
           setOtp('');
-          setInfoMsg(localizedMessage(result.message, 'আপনার ইমেইলে ৮ সংখ্যার যাচাইকরণ কোড পাঠানো হয়েছে।', 'An 8-digit verification code has been sent to your email.'));
+          setInfoMsg(localizedMessage(result.message, 'এই Gmail-এ অ্যাকাউন্ট থাকলে ৮ সংখ্যার রিসেট কোড পাঠানো হবে। Inbox/Spam দেখুন।', 'If an account exists for this Gmail, an 8-digit reset code will be sent. Check Inbox/Spam.'));
         }
       } else if (mode === 'verify') {
         const code = otp.replace(/\D/g, '');
@@ -164,7 +164,8 @@ const Auth: React.FC<AuthProps> = ({
         ? await onResendSignupCode(cleanEmail)
         : await onResetPassword(cleanEmail);
       if (!result.success) setErrorMsg(localizedMessage(result.message, 'নতুন কোড পাঠানো যায়নি।', 'Could not send a new code.'));
-      else setInfoMsg(tr('নতুন ৮ সংখ্যার যাচাইকরণ কোড পাঠানোর অনুরোধ সফল হয়েছে।', 'A new 8-digit verification code has been requested.'));
+      else if (mode === 'signup-verify') setInfoMsg(tr('নতুন ৮ সংখ্যার যাচাইকরণ কোড পাঠানোর অনুরোধ সফল হয়েছে।', 'A new 8-digit signup code has been requested.'));
+      else setInfoMsg(tr('এই Gmail-এ অ্যাকাউন্ট থাকলে রিসেট কোড পাঠানো হবে। Inbox/Spam দেখুন।', 'If an account exists for this Gmail, a reset code will be sent. Check Inbox/Spam.'));
     } catch {
       setErrorMsg(tr('কোড পুনরায় পাঠানো যায়নি। আবার চেষ্টা করুন।', 'Could not resend the code. Please try again.'));
     } finally {

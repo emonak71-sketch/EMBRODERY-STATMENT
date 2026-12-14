@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   CalendarDays, CheckCircle2, Clock3, CreditCard, History, LockKeyhole,
-  RefreshCw, Search, ShieldCheck, UserRound, CalendarClock, Phone, Save
+  RefreshCw, Search, ShieldCheck, UserRound, CalendarClock, Phone, Save, MessageCircle
 } from 'lucide-react';
 import { dbService } from '../services/supabaseService';
 import OwnerCustomerDirectory from './OwnerCustomerDirectory';
@@ -73,7 +73,7 @@ const money=(n:number)=>new Intl.NumberFormat('en-BD',{style:'currency',currency
 const dateLabel=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'—';
 const shortDate=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(value)):'—';
 
-const SubscriptionBilling:React.FC<{ownerMode?:boolean;onAccessRefresh?:()=>void|Promise<void>}>=({ownerMode=false,onAccessRefresh})=>{
+const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onAccessRefresh?:()=>void|Promise<void>}>=({ownerMode=false,customerEmail='',onAccessRefresh})=>{
  const [subscription,setSubscription]=useState<Subscription|null>(null);
  const [transactions,setTransactions]=useState<BillingTransaction[]>([]);
  const [accessStatus,setAccessStatus]=useState<AccessStatus>(null);
@@ -100,6 +100,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;onAccessRefresh?:()=>void
  const [searching,setSearching]=useState(false);
  const [granting,setGranting]=useState(false);
  const [directoryRevision,setDirectoryRevision]=useState(0);
+ const [selectedPlanKey,setSelectedPlanKey]=useState<'monthly'|'annual'>('monthly');
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
@@ -192,6 +193,22 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;onAccessRefresh?:()=>void
    }
   }catch(e:any){setError(e.message||'Could not grant customer access.');}
   finally{setGranting(false);}
+ };
+
+ const selectedCustomerPlan=selectedPlanKey==='monthly'
+  ? {name:'Monthly',duration:'30 days',days:30,amount:99}
+  : {name:'Annual',duration:'365 days',days:365,amount:999};
+ const whatsappPaymentLink=(method:'bKash'|'Nagad')=>{
+  const message=[
+   'Assalamu Alaikum, I sent my Embroidery Statement subscription payment.',
+   'Gmail: '+(customerEmail||''),
+   'Plan: '+selectedCustomerPlan.name,
+   'Duration: '+selectedCustomerPlan.duration,
+   'Amount: BDT '+selectedCustomerPlan.amount,
+   'Payment method: '+method,
+   'Transaction reference: '
+  ].join('\n');
+  return 'https://wa.me/8801650206700?text='+encodeURIComponent(message);
  };
 
  const plan=accountPlan(accessStatus);
@@ -326,16 +343,34 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;onAccessRefresh?:()=>void
       {grantHistory.length?<div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-xs"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Payment Date','Amount','Method','Txn Reference','Duration','Access Starts','Access Expires','Status'].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{grantHistory.map(row=><tr key={row.grant_id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3">{shortDate(row.payment_date||row.created_at)}</td><td className="p-3 font-black">{row.payment_amount_bdt===null?'—':money(Number(row.payment_amount_bdt))}</td><td className="p-3">{row.payment_method||'—'}</td><td className="p-3">{row.payment_reference||row.note||'—'}</td><td className="p-3 font-black">{row.granted_days} days</td><td className="p-3">{dateLabel(row.starts_at)}</td><td className="p-3">{dateLabel(row.ends_at)}</td><td className="p-3"><span className={'rounded-full px-2 py-1 font-bold '+(row.revoked_at?'bg-rose-100 text-rose-700':new Date(row.ends_at).getTime()>Date.now()?'bg-emerald-100 text-emerald-700':'bg-slate-100 text-slate-600')}>{row.revoked_at?'Revoked':new Date(row.ends_at).getTime()>Date.now()?'Active / Scheduled':'Expired'}</span></td></tr>)}</tbody></table></div>:<p className="py-5 text-center text-xs text-slate-500">No manual access grants have been recorded for this customer.</p>}
      </div>
     </div>}
-   </section>:<section className="rounded-2xl border border-sky-200 bg-sky-50 p-5 dark:border-sky-900 dark:bg-sky-950/30">
-    <div className="flex items-center gap-2 text-sm font-black text-sky-900 dark:text-sky-100"><CalendarClock size={17}/>How to activate or renew</div>
-    <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-sky-900 dark:text-sky-100">
-     <li>Contact the app owner to confirm the subscription duration and price.</li>
-     <li>Send the payment directly through Nagad Personal, outside this app.</li>
-     <li>Send the owner the exact Gmail address used for your verified account and your payment reference.</li>
-     <li>The owner will activate your access. You can refresh this page to see the expiry date.</li>
-    </ol>
-    <p className="mt-3 flex items-start gap-2 text-xs text-sky-800 dark:text-sky-200"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>Never share your Nagad PIN or OTP. Your customer and transaction data remain saved if access expires.</p>
-   </section>}
+   </section>:<section className="space-y-5 rounded-2xl border border-sky-200 bg-sky-50 p-5 dark:border-sky-900 dark:bg-sky-950/30">
+    <div className="flex items-center gap-2 text-sm font-black text-sky-900 dark:text-sky-100"><CalendarClock size={17}/>Choose a subscription</div>
+    <p className="text-sm text-sky-900 dark:text-sky-100">Your verified Gmail: <strong className="break-all">{customerEmail||'—'}</strong></p>
+    <div className="grid gap-3 sm:grid-cols-2">
+     {([{key:'monthly',name:'Monthly',duration:'30 days',amount:99},{key:'annual',name:'Annual',duration:'365 days',amount:999}] as const).map(option=><button key={option.key} type="button" onClick={()=>setSelectedPlanKey(option.key)} aria-pressed={selectedPlanKey===option.key} className={'rounded-2xl border p-4 text-left transition '+(selectedPlanKey===option.key?'border-sky-600 bg-white shadow-md dark:bg-slate-900':'border-sky-200 bg-sky-50/50 hover:border-sky-400 dark:border-sky-800 dark:bg-slate-950/30')}>
+      <span className="block text-xs font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">{option.name}</span>
+      <span className="mt-2 block text-2xl font-black text-slate-900 dark:text-white">৳{option.amount}</span>
+      <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">for {option.duration}</span>
+     </button>)}
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2">
+     <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-pink-200 bg-white p-4 transition hover:border-pink-400 dark:border-pink-900 dark:bg-slate-900">
+      <span className="block text-xs font-black uppercase tracking-wider text-pink-700 dark:text-pink-300">bKash Personal</span>
+      <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01650206700</span>
+      <span className="mt-1 block text-[11px] text-slate-500">Tap to open WhatsApp payment confirmation</span>
+     </a>
+     <a href={whatsappPaymentLink('Nagad')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-orange-200 bg-white p-4 transition hover:border-orange-400 dark:border-orange-900 dark:bg-slate-900">
+      <span className="block text-xs font-black uppercase tracking-wider text-orange-700 dark:text-orange-300">Nagad Personal</span>
+      <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01785794707</span>
+      <span className="mt-1 block text-[11px] text-slate-500">Tap to open WhatsApp payment confirmation</span>
+     </a>
+    </div>
+    <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3.5 text-sm font-black text-white transition hover:bg-emerald-800">
+     <MessageCircle size={17}/>WhatsApp: 01650206700
+    </a>
+    <p className="text-xs leading-5 text-sky-900 dark:text-sky-100">After sending payment, open the WhatsApp message and press Send. It includes your Gmail, selected plan, duration, amount and payment method. The owner verifies payment and activates access.</p>
+    <p className="flex items-start gap-2 text-xs text-sky-800 dark:text-sky-200"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>Never share your bKash/Nagad PIN or OTP. Your account data stays saved if access expires.</p>
+   </section>
 
    {!isAdmin&&<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>Previous Subscription Payments</div>

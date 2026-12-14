@@ -553,11 +553,11 @@ const App: React.FC = () => {
         </div>
 
         {hasPaidAccess===false ? (
-          activeTab==='support' ? <SupportCenter userId={user.id} email={user.email}/> : activeTab==='settings' ? <Settings user={user} onUpdateProfile={handleUpdateProfile} onAppLockUpdated={setAppLockUpdatedAt} accountAccess={trialStatus} onViewPlans={()=>selectSidebarTab('billing')}/> : <SubscriptionBilling onAccessRefresh={refreshSubscriptionAccess} />
+          activeTab==='support' ? <SupportCenter userId={user.id} email={user.email}/> : activeTab==='settings' ? <Settings user={user} onUpdateProfile={handleUpdateProfile} onAppLockUpdated={setAppLockUpdatedAt} accountAccess={trialStatus} onViewPlans={()=>selectSidebarTab('billing')}/> : <SubscriptionBilling customerEmail={user.email} onAccessRefresh={refreshSubscriptionAccess} />
         ) : <>
         {activeTab === 'account_tools' && <React.Suspense fallback={<p role="status">Loading account controls…</p>}><AccountTools user={user} parties={parties} transactions={transactions} onRefresh={refreshData} onRestoreParty={async(id)=>{await dbService.updateParty(id,{is_deleted:false});await refreshData();}}/></React.Suspense>}
         {activeTab === 'workers' && <WorkerAttendance userId={user.id} companyName={user.business_name} requestedAttendance={attendanceRequest} />}
-        {activeTab === 'billing' && <SubscriptionBilling onAccessRefresh={refreshSubscriptionAccess} />}
+        {activeTab === 'billing' && <SubscriptionBilling customerEmail={user.email} onAccessRefresh={refreshSubscriptionAccess} />}
         {activeTab === 'support' && <SupportCenter userId={user.id} email={user.email}/>}
         {activeTab === 'dashboard' && <Dashboard stats={stats} user={user} parties={parties} transactions={transactions} setActiveTab={setActiveTab} setSelectedParty={setSelectedParty} />}
         {activeTab === 'parties' && <PartiesList parties={parties} transactions={transactions} setActiveTab={setActiveTab} setSelectedParty={setSelectedParty} onAddParty={handleAddParty} />}
