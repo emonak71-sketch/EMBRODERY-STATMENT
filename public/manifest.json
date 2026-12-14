@@ -8,15 +8,15 @@
   "theme_color": "#0648c8",
   "icons": [
     {
-      "src": "/embroidery-statement-logo-180.png",
-      "sizes": "180x180",
-      "type": "image/png",
+      "src": "/embroidery-statement-hoop-logo.jpg",
+      "sizes": "256x256",
+      "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "/embroidery-statement-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/embroidery-statement-hoop-logo.jpg",
+      "sizes": "256x256",
+      "type": "image/jpeg",
       "purpose": "any"
     }
   ]

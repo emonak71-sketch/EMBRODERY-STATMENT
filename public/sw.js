@@ -1,4 +1,4 @@
-const CACHE_NAME = 'embrodery-v4';
+const CACHE_NAME = 'embrodery-v5';
 const STATIC_ASSET = /\.(?:js|css|png|jpg|jpeg|svg|webp|woff2?)$/i;
 
 self.addEventListener('install', event => {
