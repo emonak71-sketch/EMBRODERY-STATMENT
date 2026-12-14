@@ -781,7 +781,7 @@ export const dbService = {
       console.error('Password recovery email request failed:', error);
       return { success: false, message: 'ইমেইলে ৮ সংখ্যার যাচাইকরণ কোড পাঠানো যায়নি। ইমেইল ঠিকানা যাচাই করে আবার চেষ্টা করুন।' };
     }
-    return { success: true, message: 'আপনার Gmail-এ ৮ সংখ্যার যাচাইকরণ কোড পাঠানো হয়েছে।' };
+    return { success: true, message: 'এই Gmail-এ অ্যাকাউন্ট থাকলে ৮ সংখ্যার রিসেট কোড পাঠানো হবে।' };
   },
 
   verifyResetCode: async (email: string, token: string) => {
