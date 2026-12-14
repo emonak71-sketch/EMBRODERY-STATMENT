@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Embroidery Statement | Owner Control Center</title>
   <link rel="manifest" href="/owner-manifest.json">
-  <link rel="icon" type="image/svg+xml" href="/embroidery-statement-hoop-logo.jpg?v=1">
+  <link rel="icon" type="image/jpeg" href="/embroidery-statement-blue-logo.jpg?v=1">
   <meta name="theme-color" content="#071a35">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,7 +24,7 @@
         if (!refreshing) { refreshing = true; window.location.reload(); }
       });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js?v=7').then(reg => {
+        navigator.serviceWorker.register('/sw.js?v=8').then(reg => {
           reg.update();
           window.setInterval(() => reg.update(), 30 * 60 * 1000);
         }).catch(error => console.warn('Owner PWA update check failed', error));
