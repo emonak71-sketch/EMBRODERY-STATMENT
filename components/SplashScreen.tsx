@@ -9,7 +9,7 @@ const SplashScreen: React.FC = () => (
           <rect x="8" y="8" width="164" height="164" rx="42" stroke="url(#intro-thread)" strokeWidth="1.5" />
           <defs><linearGradient id="intro-thread" x1="0" y1="0" x2="180" y2="180"><stop stopColor="#38bdf8"/><stop offset="1" stopColor="#2563eb"/></linearGradient></defs>
         </svg>
-        <img src="/embroidery-statement-mark.svg" alt="" className="brand-intro-logo" />
+        <img src="/embroidery-statement-hoop-logo.jpg" alt="" className="brand-intro-logo" />
       </div>
       <div className="brand-intro-wordmark"><h1>EMBROIDERY<span>STATEMENT</span></h1><p>Your business. Beautifully organised.</p></div>
       <div className="brand-intro-loading" aria-hidden="true"><span/><span/><span/></div>
