@@ -5,6 +5,7 @@ import { LanguageProvider } from './contexts/LanguageContext';
 import DesktopHost from './desktop/DesktopHost';
 import AndroidUpdateBanner from './components/AndroidUpdateBanner';
 import StartupBoundary from './components/StartupBoundary';
+import StartupLanguage from './components/StartupLanguage';
 
 console.log('Mounting Embrodery Statement App...');
 
@@ -16,6 +17,6 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <StartupBoundary><AndroidUpdateBanner/><LanguageProvider><DesktopHost><App /></DesktopHost></LanguageProvider></StartupBoundary>
+    <StartupBoundary><LanguageProvider><AndroidUpdateBanner/><StartupLanguage><DesktopHost><App /></DesktopHost></StartupLanguage></LanguageProvider></StartupBoundary>
   </React.StrictMode>
 );

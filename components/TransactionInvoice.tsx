@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, FileText, Printer, X } from 'lucide-react';
@@ -25,6 +26,7 @@ const dateLabel = (value?: string) => value
 const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
   transaction, party, businessName, runningBalance, onClose,
 }) => {
+  const { ui: translateUi } = useUiLanguage();
   const invoiceRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<'save' | 'print' | null>(null);
   const [error, setError] = useState('');
@@ -99,7 +101,7 @@ const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
       <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col rounded-2xl bg-white p-4 shadow-2xl dark:bg-slate-900 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="transaction-invoice-title" className="text-lg font-black text-slate-900 dark:text-white">Transaction Invoice</h2>
+            <h2 id="transaction-invoice-title" className="text-lg font-black text-slate-900 dark:text-white">{translateUi("Transaction Invoice")}</h2>
             <p className="mt-1 text-xs text-slate-500">{invoiceNumber}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -109,7 +111,7 @@ const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
             <button type="button" onClick={() => void printInvoice()} disabled={busy!==null} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-black text-slate-700 dark:border-slate-700 dark:text-slate-200 disabled:opacity-50">
               <Printer size={14}/>{busy==='print'?'Preparing…':'Print'}
             </button>
-            <button type="button" onClick={onClose} className="rounded-xl bg-slate-100 p-2.5 text-slate-600 dark:bg-slate-800 dark:text-slate-200" aria-label="Close invoice">
+            <button type="button" onClick={onClose} className="rounded-xl bg-slate-100 p-2.5 text-slate-600 dark:bg-slate-800 dark:text-slate-200" aria-label={translateUi("Close invoice")}>
               <X size={16}/>
             </button>
           </div>
@@ -120,7 +122,7 @@ const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
             <div className="flex items-start justify-between gap-5 border-b-2 border-slate-900 pb-6">
               <div>
                 <div className="text-2xl font-black tracking-tight">{businessName || 'Embroidery Business'}</div>
-                <div className="mt-2 text-xs font-bold uppercase tracking-[.22em] text-slate-500">Customer Transaction Document</div>
+                <div className="mt-2 text-xs font-bold uppercase tracking-[.22em] text-slate-500">{translateUi("Customer Transaction Document")}</div>
               </div>
               <div className="text-right">
                 <FileText size={34} className="ml-auto text-slate-700"/>
@@ -130,43 +132,43 @@ const TransactionInvoice: React.FC<TransactionInvoiceProps> = ({
 
             <div className="mt-7 grid grid-cols-2 gap-6 text-sm">
               <div>
-                <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">Billed To</div>
+                <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">{translateUi("Billed To")}</div>
                 <div className="text-lg font-black">{party.name}</div>
                 <div className="mt-1 text-slate-600">{party.phone || 'Phone not provided'}</div>
               </div>
               <div className="text-right">
-                <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">Document Details</div>
-                <div><span className="text-slate-500">Invoice No: </span><b>{invoiceNumber}</b></div>
-                <div className="mt-1"><span className="text-slate-500">Date: </span><b>{dateLabel(transaction.date)}</b></div>
-                <div className="mt-1"><span className="text-slate-500">Bill No: </span><b>{transaction.bill_no || '—'}</b></div>
+                <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">{translateUi("Document Details")}</div>
+                <div><span className="text-slate-500">{translateUi("Invoice No:")}{' '}</span><b>{invoiceNumber}</b></div>
+                <div className="mt-1"><span className="text-slate-500">{translateUi("Date:")}{' '}</span><b>{dateLabel(transaction.date)}</b></div>
+                <div className="mt-1"><span className="text-slate-500">{translateUi("Bill No:")}{' '}</span><b>{transaction.bill_no || '—'}</b></div>
               </div>
             </div>
 
             <div className="mt-8 overflow-hidden border border-slate-200">
               <table className="w-full border-collapse text-sm">
                 <thead><tr className="bg-slate-100 text-left text-[10px] font-black uppercase tracking-wider text-slate-600">
-                  <th className="p-3">Description</th><th className="p-3 text-right">Quantity</th><th className="p-3 text-right">Rate</th><th className="p-3 text-right">Amount</th>
+                  <th className="p-3">{translateUi("Description")}</th><th className="p-3 text-right">{translateUi("Quantity")}</th><th className="p-3 text-right">{translateUi("Rate")}</th><th className="p-3 text-right">{translateUi("Amount")}</th>
                 </tr></thead>
                 <tbody>
                   {credit>0&&<tr className="border-t border-slate-200"><td className="p-3 font-semibold">{transaction.details || 'Embroidery Work'}</td><td className="p-3 text-right">{transaction.pcs || '—'}</td><td className="p-3 text-right">{transaction.rate ? money(Number(transaction.rate)) : '—'}</td><td className="p-3 text-right font-bold">{money(credit)}</td></tr>}
-                  {payment>0&&<tr className="border-t border-slate-200"><td className="p-3 font-semibold">Payment Received</td><td className="p-3 text-right">—</td><td className="p-3 text-right">—</td><td className="p-3 text-right font-bold">{money(payment)}</td></tr>}
+                  {payment>0&&<tr className="border-t border-slate-200"><td className="p-3 font-semibold">{translateUi("Payment Received")}</td><td className="p-3 text-right">—</td><td className="p-3 text-right">—</td><td className="p-3 text-right font-bold">{money(payment)}</td></tr>}
                   {credit<=0&&payment<=0&&<tr className="border-t border-slate-200"><td colSpan={4} className="p-4 text-center text-slate-500">{transaction.details || 'Transaction record'}</td></tr>}
                 </tbody>
               </table>
             </div>
 
             <div className="ml-auto mt-6 max-w-sm space-y-3 text-sm">
-              {credit>0&&<div className="flex justify-between"><span className="text-slate-500">Work / Credit</span><b>{money(credit)}</b></div>}
-              {payment>0&&<div className="flex justify-between"><span className="text-slate-500">Payment Received</span><b>{money(payment)}</b></div>}
-              <div className="flex justify-between border-t border-slate-200 pt-3"><span className="text-slate-500">Previous Balance</span><b>{money(previousBalance)}</b></div>
-              <div className="flex justify-between border-t-2 border-slate-900 pt-3 text-lg font-black"><span>Balance After Transaction</span><span>{money(runningBalance)}</span></div>
+              {credit>0&&<div className="flex justify-between"><span className="text-slate-500">{translateUi("Work / Credit")}</span><b>{money(credit)}</b></div>}
+              {payment>0&&<div className="flex justify-between"><span className="text-slate-500">{translateUi("Payment Received")}</span><b>{money(payment)}</b></div>}
+              <div className="flex justify-between border-t border-slate-200 pt-3"><span className="text-slate-500">{translateUi("Previous Balance")}</span><b>{money(previousBalance)}</b></div>
+              <div className="flex justify-between border-t-2 border-slate-900 pt-3 text-lg font-black"><span>{translateUi("Balance After Transaction")}</span><span>{money(runningBalance)}</span></div>
             </div>
 
             <div className="mt-20 grid grid-cols-2 gap-12 text-center text-xs text-slate-500">
-              <div className="border-t border-slate-300 pt-3">Customer Signature</div>
-              <div className="border-t border-slate-300 pt-3">Authorized Signature</div>
+              <div className="border-t border-slate-300 pt-3">{translateUi("Customer Signature")}</div>
+              <div className="border-t border-slate-300 pt-3">{translateUi("Authorized Signature")}</div>
             </div>
-            <div className="mt-12 border-t border-slate-100 pt-5 text-center text-[10px] font-semibold uppercase tracking-widest text-slate-400">Generated by Embroidery Statement</div>
+            <div className="mt-12 border-t border-slate-100 pt-5 text-center text-[10px] font-semibold uppercase tracking-widest text-slate-400">{translateUi("Generated by Embroidery Statement")}</div>
           </div>
         </div>
       </div>

@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Fingerprint, Lock, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 export const BiometricLock = ({ onUnlock, onLogout }: { onUnlock: () => void, onLogout: () => void }) => {
+  const { language } = useLanguage();
+  const bn = language === 'bn';
   const [error, setError] = useState<string | null>(null);
   
   const handleUnlock = async () => {
@@ -9,7 +12,7 @@ export const BiometricLock = ({ onUnlock, onLogout }: { onUnlock: () => void, on
       setError(null);
       const credId = localStorage.getItem('biometric_id');
       if (!credId) {
-        setError('Biometrics not set up properly.');
+        setError(bn ? 'বায়োমেট্রিক সেটআপ সম্পূর্ণ হয়নি।' : 'Biometrics not set up properly.');
         return;
       }
       
@@ -32,7 +35,7 @@ export const BiometricLock = ({ onUnlock, onLogout }: { onUnlock: () => void, on
       }
     } catch (e) {
       console.error(e);
-      setError('লক খুলতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন। (Failed to unlock)');
+      setError(bn ? 'লক খুলতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'Failed to unlock. Please try again.');
     }
   };
 
@@ -46,8 +49,8 @@ export const BiometricLock = ({ onUnlock, onLogout }: { onUnlock: () => void, on
         <div className="biometric-lock-icon inline-flex p-5 bg-primary-100 dark:bg-primary-900/30 rounded-full text-primary-600 animate-pulse">
           <Lock className="w-12 h-12" />
         </div>
-        <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-wider">অ্যাপ লক</h2>
-        <p className="text-slate-500 font-bold">অ্যাক্সেস করতে আপনার ফেস/ফিঙ্গারপ্রিন্ট বা পিন ব্যবহার করুন</p>
+        <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-wider">{bn ? 'অ্যাপ লক' : 'App lock'}</h2>
+        <p className="text-slate-500 font-bold">{bn ? 'অ্যাক্সেস করতে আপনার ফেস বা ফিঙ্গারপ্রিন্ট ব্যবহার করুন' : 'Use your face or fingerprint to unlock.'}</p>
         
         {error && (
           <div className="p-3 bg-red-100 text-red-600 rounded-xl font-bold flex items-center justify-center gap-2 text-sm">
@@ -56,11 +59,11 @@ export const BiometricLock = ({ onUnlock, onLogout }: { onUnlock: () => void, on
         )}
         
         <button onClick={handleUnlock} className="w-full flex items-center justify-center gap-3 bg-primary-600 hover:bg-primary-700 text-white font-black py-4 rounded-2xl shadow-xl transition-all">
-          <Fingerprint className="w-6 h-6" /> আনলক করুন
+          <Fingerprint className="w-6 h-6" /> {bn ? 'আনলক করুন' : 'Unlock'}
         </button>
         
         <button onClick={onLogout} className="text-sm font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 uppercase tracking-widest mt-8">
-          লগ-আউট করুন
+          {bn ? 'লগ-আউট করুন' : 'Log out'}
         </button>
       </div>
     </div>

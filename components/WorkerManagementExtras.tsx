@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toJpeg, toPng } from 'html-to-image';
 import {
@@ -165,6 +166,7 @@ interface Props {
 }
 
 const WorkerManagementExtras: React.FC<Props> = ({ userId, companyName, onWorkersChanged, initialTab = 'documents' }) => {
+  const { ui: translateUi } = useUiLanguage();
   const { language } = useLanguage();
   const isBn = language === 'bn';
   const tr = (bn: string, en: string) => isBn ? bn : en;
@@ -518,7 +520,7 @@ const WorkerManagementExtras: React.FC<Props> = ({ userId, companyName, onWorker
     <div className="space-y-5 pb-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="text-xs font-black uppercase tracking-[.22em] text-sky-600">HR & Workforce Tools</div>
+          <div className="text-xs font-black uppercase tracking-[.22em] text-sky-600">{translateUi("HR & Workforce Tools")}</div>
           <h2 className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{tr('কর্মী ব্যবস্থাপনার অতিরিক্ত সুবিধা', 'Worker Management Tools')}</h2>
           <p className="mt-1 text-sm text-slate-500">{tr('ডকুমেন্ট, পরিচয়পত্র, বেতন বৃদ্ধি, অগ্রিম ও বার্ষিক হিসাব', 'Documents, ID cards, increments, advances and annual expenses')}</p>
         </div>
@@ -595,7 +597,7 @@ const WorkerManagementExtras: React.FC<Props> = ({ userId, companyName, onWorker
                   <div className="absolute inset-x-0 top-0 h-3 bg-gradient-to-r from-blue-950 via-blue-700 to-cyan-500" />
                   <div className="flex w-full flex-col p-6">
                     <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                      <div className="min-w-0"><div className="truncate text-lg font-black uppercase tracking-tight">{companyName || 'Embroidery Statement'}</div><div className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-700">Employee Identity Card</div></div>
+                      <div className="min-w-0"><div className="truncate text-lg font-black uppercase tracking-tight">{companyName || 'Embroidery Statement'}</div><div className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-700">{translateUi("Employee Identity Card")}</div></div>
                       <div className="rounded-xl bg-blue-50 p-2 text-blue-800"><IdCard size={25} /></div>
                     </div>
                     <div className="flex flex-1 gap-5">
@@ -605,12 +607,12 @@ const WorkerManagementExtras: React.FC<Props> = ({ userId, companyName, onWorker
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="text-xl font-black leading-tight">{selectedWorker.full_name}</div>
                         <div className="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-black text-blue-800">{selectedWorker.worker_code}</div>
-                        <div className="text-xs text-slate-600"><b>Designation:</b> {selectedWorker.designation || 'Worker'}</div>
-                        <div className="text-xs text-slate-600"><b>Joining:</b> {dateLabel(selectedWorker.joining_date)}</div>
-                        <div className="text-xs text-slate-600"><b>Phone:</b> {selectedWorker.phone || '—'}</div>
+                        <div className="text-xs text-slate-600"><b>{translateUi("Designation:")}</b> {selectedWorker.designation || 'Worker'}</div>
+                        <div className="text-xs text-slate-600"><b>{translateUi("Joining:")}</b> {dateLabel(selectedWorker.joining_date)}</div>
+                        <div className="text-xs text-slate-600"><b>{translateUi("Phone:")}</b> {selectedWorker.phone || '—'}</div>
                       </div>
                     </div>
-                    <div className="mt-4 flex items-end justify-between border-t border-slate-100 pt-3 text-[9px] text-slate-500"><span>{tr('এই কার্ডধারী কর্মী প্রতিষ্ঠানে কর্মরত আছেন।', 'This card confirms that the holder is employed by this company.')}</span><span className="font-bold uppercase tracking-widest">Official Staff Card</span></div>
+                    <div className="mt-4 flex items-end justify-between border-t border-slate-100 pt-3 text-[9px] text-slate-500"><span>{tr('এই কার্ডধারী কর্মী প্রতিষ্ঠানে কর্মরত আছেন।', 'This card confirms that the holder is employed by this company.')}</span><span className="font-bold uppercase tracking-widest">{translateUi("Official Staff Card")}</span></div>
                   </div>
                 </div>
               </div>
@@ -667,7 +669,7 @@ const WorkerManagementExtras: React.FC<Props> = ({ userId, companyName, onWorker
           {tab === 'annual' && (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><div><h3 className="font-black">{tr('বার্ষিক বেতন ও নগদ খরচ', 'Annual Salary & Cash Outflow')}</h3><p className="text-xs text-slate-500">{tr('বেতন পরিশোধের তারিখ এবং অগ্রিম দেওয়ার নির্বাচিত তারিখ অনুযায়ী হিসাব।', 'Grouped by actual salary payment date and the selected advance date.')}</p></div><div className="flex gap-2"><select value={year} onChange={e => setYear(Number(e.target.value))} className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">{Array.from({ length: 11 }, (_, i) => new Date().getFullYear() - 10 + i).map(y => <option key={y} value={y}>{y}</option>)}</select><button onClick={exportAnnualCsv} className="rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white"><Download size={13} className="mr-1 inline" />CSV</button></div></div>
-              {annualLoading ? <p className="p-5 text-sm text-slate-500"><Loader2 className="mr-2 inline animate-spin" size={15} />Loading annual report...</p> : (
+              {annualLoading ? <p className="p-5 text-sm text-slate-500"><Loader2 className="mr-2 inline animate-spin" size={15} />{translateUi("Loading annual report...")}</p> : (
                 <>
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[['Gross Salary Expense', annualTotals.gross], ['Net Salary Paid', annualTotals.netPaid], ['Advances Disbursed', annualTotals.advancesGiven], ['Total Cash Outflow', annualTotals.cashOutflow]].map(([label, value]) => <div key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><div className="text-xs text-slate-500">{tr(label === 'Gross Salary Expense' ? 'মোট বেতন ব্যয়' : label === 'Net Salary Paid' ? 'পরিশোধিত নেট বেতন' : label === 'Advances Disbursed' ? 'মোট অগ্রিম প্রদান' : 'মোট নগদ বহির্গমন', String(label))}</div><div className="mt-1 text-xl font-black">{money(Number(value))}</div></div>)}
@@ -724,14 +726,14 @@ const WorkerManagementExtras: React.FC<Props> = ({ userId, companyName, onWorker
                   <div className="flex flex-wrap gap-2"><button onClick={() => exportElement(slipRef.current, 'Salary-Slip-' + slipWorker.worker_code + '-' + slipMonth, 'print')} className="rounded-lg border px-3 py-2 text-xs font-bold dark:border-slate-700"><Printer size={13} className="mr-1 inline" />{tr('প্রিন্ট', 'Print')}</button><button onClick={() => exportElement(slipRef.current, 'Salary-Slip-' + slipWorker.worker_code + '-' + slipMonth, 'pdf')} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white"><Download size={13} className="mr-1 inline" />PDF</button><button onClick={() => exportElement(slipRef.current, 'Salary-Slip-' + slipWorker.worker_code + '-' + slipMonth, 'png')} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold dark:bg-slate-800">PNG</button>{selectedSlip.status === 'paid' && smsEnabled && <button onClick={requestSlipSms} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white"><MessageSquare size={13} className="mr-1 inline" />{tr('SMS তৈরি করুন', 'Customize SMS')}</button>}</div>
                   <div className="overflow-x-auto rounded-xl bg-slate-100 p-4 dark:bg-slate-950"><div ref={slipRef} className="mx-auto w-[620px] max-w-full rounded-2xl border border-slate-200 bg-white p-7 text-slate-900 shadow-xl">
                     <div className="flex items-start justify-between border-b-2 border-blue-800 pb-4"><div><div className="text-2xl font-black">{companyName || 'Embroidery Statement'}</div><div className="mt-1 text-xs uppercase tracking-[.2em] text-blue-700">{selectedSlip.status === 'paid' ? 'Salary Payment Receipt' : 'Salary Statement — Not Paid'}</div></div><div className="rounded-xl bg-blue-50 p-3 text-blue-800"><FileText size={26} /></div></div>
-                    <div className="mt-5 grid grid-cols-2 gap-3 text-sm"><div><span className="text-xs text-slate-500">Worker</span><div className="font-black">{slipWorker.full_name}</div></div><div><span className="text-xs text-slate-500">Worker ID</span><div className="font-black">{slipWorker.worker_code}</div></div><div><span className="text-xs text-slate-500">Salary Month</span><div className="font-bold">{slipMonth}</div></div><div><span className="text-xs text-slate-500">Payment Date</span><div className="font-bold">{dateLabel(selectedSlip.paid_at)}</div></div></div>
+                    <div className="mt-5 grid grid-cols-2 gap-3 text-sm"><div><span className="text-xs text-slate-500">{translateUi("Worker")}</span><div className="font-black">{slipWorker.full_name}</div></div><div><span className="text-xs text-slate-500">{translateUi("Worker ID")}</span><div className="font-black">{slipWorker.worker_code}</div></div><div><span className="text-xs text-slate-500">{translateUi("Salary Month")}</span><div className="font-bold">{slipMonth}</div></div><div><span className="text-xs text-slate-500">{translateUi("Payment Date")}</span><div className="font-bold">{dateLabel(selectedSlip.paid_at)}</div></div></div>
                     <table className="mt-6 w-full text-sm"><tbody>
-                      <tr className="border-b"><td className="py-3">Basic salary</td><td className="py-3 text-right font-bold">{money(selectedSlip.basic_salary)}</td></tr>
+                      <tr className="border-b"><td className="py-3">{translateUi("Basic salary")}</td><td className="py-3 text-right font-bold">{money(selectedSlip.basic_salary)}</td></tr>
                       <tr className="border-b"><td className="py-3">Overtime ({selectedSlip.overtime_hours} hours)</td><td className="py-3 text-right font-bold">{money(selectedSlip.overtime_amount)}</td></tr>
-                      <tr className="border-b"><td className="py-3">Attendance bonus</td><td className="py-3 text-right font-bold">{money(selectedSlip.attendance_bonus || 0)}</td></tr>
-                      <tr className="border-b"><td className="py-3">Other bonus</td><td className="py-3 text-right font-bold">{money(selectedSlip.bonus)}</td></tr>
-                      <tr className="border-b"><td className="py-3">Other deductions</td><td className="py-3 text-right font-bold">−{money(selectedSlip.deduction)}</td></tr>
-                      <tr className="border-b"><td className="py-3">Advance recovery</td><td className="py-3 text-right font-bold">−{money(selectedSlip.advance_deduction || 0)}</td></tr>
+                      <tr className="border-b"><td className="py-3">{translateUi("Attendance bonus")}</td><td className="py-3 text-right font-bold">{money(selectedSlip.attendance_bonus || 0)}</td></tr>
+                      <tr className="border-b"><td className="py-3">{translateUi("Other bonus")}</td><td className="py-3 text-right font-bold">{money(selectedSlip.bonus)}</td></tr>
+                      <tr className="border-b"><td className="py-3">{translateUi("Other deductions")}</td><td className="py-3 text-right font-bold">−{money(selectedSlip.deduction)}</td></tr>
+                      <tr className="border-b"><td className="py-3">{translateUi("Advance recovery")}</td><td className="py-3 text-right font-bold">−{money(selectedSlip.advance_deduction || 0)}</td></tr>
                       <tr><td className="py-4 text-base font-black">{selectedSlip.status === 'paid' ? 'Net paid' : 'Net salary due'}</td><td className="py-4 text-right text-xl font-black text-emerald-700">{money(selectedSlip.net_salary)}</td></tr>
                     </tbody></table>
                     <div className="mt-8 flex justify-between gap-8 text-xs text-slate-500"><div className="border-t border-slate-300 pt-2">{tr('কর্মীর স্বাক্ষর', 'Worker signature')}</div><div className="border-t border-slate-300 pt-2">{tr('কর্তৃপক্ষের স্বাক্ষর', 'Authorized signature')}</div></div>

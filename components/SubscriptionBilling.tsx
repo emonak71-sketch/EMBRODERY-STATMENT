@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   CalendarDays, CheckCircle2, Clock3, CreditCard, History, LockKeyhole,
@@ -74,6 +75,7 @@ const dateLabel=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dat
 const shortDate=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(value)):'—';
 
 const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onAccessRefresh?:()=>void|Promise<void>}>=({ownerMode=false,customerEmail='',onAccessRefresh})=>{
+  const { ui: translateUi } = useUiLanguage();
  const [subscription,setSubscription]=useState<Subscription|null>(null);
  const [transactions,setTransactions]=useState<BillingTransaction[]>([]);
  const [accessStatus,setAccessStatus]=useState<AccessStatus>(null);
@@ -225,21 +227,20 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
     <p className="mt-1 text-sm text-slate-500">{isAdmin?'Find a registered customer by email and manually activate the exact access period after verifying payment.':'Check your trial or subscription status and contact the app owner to purchase or renew access.'}</p>
    </div>
    <button onClick={()=>void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-    <RefreshCw size={14} className={loading?'animate-spin':''}/>Refresh
-   </button>
+    <RefreshCw size={14} className={loading?'animate-spin':''}/>{translateUi("Refresh")}{' '}</button>
   </div>
 
   {error&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
   {notice&&<div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
 
-  {loading?<div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Loading access records…</div>:<>
+  {loading?<div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">{translateUi("Loading access records…")}</div>:<>
    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <div className="flex items-center gap-2 text-sm font-black"><ShieldCheck size={17} className="text-emerald-600"/>{isAdmin?'Owner Account':'Your Current Access'}</div>
-    {isAdmin?<div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><div className="text-xl font-black text-emerald-700">Unlimited Owner Access</div><p className="mt-1 text-xs text-slate-500">This account is registered as the billing owner. It does not need a customer subscription.</p></div><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800">OWNER VERIFIED</span></div>
-    :accessStatus?.access_source==='owner_admin'?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">Account Access Active</div><p className="text-sm text-slate-600 dark:text-slate-300">Your account is active. Customer sign-in and account data remain separate from Owner Control Center permissions.</p></div>
-    :activeGrant||activeSubscription?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">Pro Version</div><p className="text-sm text-slate-600 dark:text-slate-300">View your remaining days and expiry in Settings.</p></div>
-    :accessStatus?.is_trial_active?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">Trial Version</div><p className="text-sm text-slate-600 dark:text-slate-300">View your remaining days and expiry in Settings.</p></div>
-    :<div className="mt-3 space-y-2"><div className="text-xl font-black text-rose-600">Access Expired</div><p className="text-sm text-slate-600 dark:text-slate-300">Your trial or subscription has ended. Contact the app owner and provide the exact Gmail address used for registration. After payment is verified, the owner will activate your account.</p></div>}
+    {isAdmin?<div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><div className="text-xl font-black text-emerald-700">{translateUi("Unlimited Owner Access")}</div><p className="mt-1 text-xs text-slate-500">This account is registered as the billing owner. It does not need a customer subscription.</p></div><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800">{translateUi("OWNER VERIFIED")}</span></div>
+    :accessStatus?.access_source==='owner_admin'?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">{translateUi("Account Access Active")}</div><p className="text-sm text-slate-600 dark:text-slate-300">Your account is active. Customer sign-in and account data remain separate from Owner Control Center permissions.</p></div>
+    :activeGrant||activeSubscription?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">{translateUi("Pro Version")}</div><p className="text-sm text-slate-600 dark:text-slate-300">{translateUi("View your remaining days and expiry in Settings.")}</p></div>
+    :accessStatus?.is_trial_active?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">{translateUi("Trial Version")}</div><p className="text-sm text-slate-600 dark:text-slate-300">{translateUi("View your remaining days and expiry in Settings.")}</p></div>
+    :<div className="mt-3 space-y-2"><div className="text-xl font-black text-rose-600">{translateUi("Access Expired")}</div><p className="text-sm text-slate-600 dark:text-slate-300">Your trial or subscription has ended. Contact the app owner and provide the exact Gmail address used for registration. After payment is verified, the owner will activate your account.</p></div>}
    </section>
 
    {isAdmin?<section className="space-y-5 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm dark:border-amber-900 dark:bg-slate-900">
@@ -320,9 +321,8 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">Amount received (BDT)
         <input required type="number" min="0" max="99999999" step="0.01" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)} placeholder="e.g. 99.00" className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-800"/>
        </label>
-       <label className="text-xs font-bold text-slate-600 dark:text-slate-300">Payment method
-        <select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-800">
-         <option value="Nagad Personal">Nagad Personal</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Other">Other</option>
+       <label className="text-xs font-bold text-slate-600 dark:text-slate-300">{translateUi("Payment method")}{' '}<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-800">
+         <option value="Nagad Personal">Nagad Personal</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Other">{translateUi("Other")}</option>
         </select>
        </label>
        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">Payment reference / Nagad TxnID (optional)
@@ -344,8 +344,8 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
      </div>
     </div>}
    </section>:<section className="space-y-5 rounded-2xl border border-sky-200 bg-sky-50 p-5 dark:border-sky-900 dark:bg-sky-950/30">
-    <div className="flex items-center gap-2 text-sm font-black text-sky-900 dark:text-sky-100"><CalendarClock size={17}/>Choose a subscription</div>
-    <p className="text-sm text-sky-900 dark:text-sky-100">Your verified Gmail: <strong className="break-all">{customerEmail||'—'}</strong></p>
+    <div className="flex items-center gap-2 text-sm font-black text-sky-900 dark:text-sky-100"><CalendarClock size={17}/>{translateUi("Choose a subscription")}</div>
+    <p className="text-sm text-sky-900 dark:text-sky-100">{translateUi("Your verified Gmail:")}{' '}<strong className="break-all">{customerEmail||'—'}</strong></p>
     <div className="grid gap-3 sm:grid-cols-2">
      {([{key:'monthly',name:'Monthly',duration:'30 days',amount:99},{key:'annual',name:'Annual',duration:'365 days',amount:999}] as const).map(option=><button key={option.key} type="button" onClick={()=>setSelectedPlanKey(option.key)} aria-pressed={selectedPlanKey===option.key} className={'rounded-2xl border p-4 text-left transition '+(selectedPlanKey===option.key?'border-sky-600 bg-white shadow-md dark:bg-slate-900':'border-sky-200 bg-sky-50/50 hover:border-sky-400 dark:border-sky-800 dark:bg-slate-950/30')}>
       <span className="block text-xs font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">{option.name}</span>
@@ -357,12 +357,12 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
      <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-pink-200 bg-white p-4 transition hover:border-pink-400 dark:border-pink-900 dark:bg-slate-900">
       <span className="block text-xs font-black uppercase tracking-wider text-pink-700 dark:text-pink-300">bKash Personal</span>
       <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01650206700</span>
-      <span className="mt-1 block text-[11px] text-slate-500">Tap to open WhatsApp payment confirmation</span>
+      <span className="mt-1 block text-[11px] text-slate-500">{translateUi("Tap to open WhatsApp payment confirmation")}</span>
      </a>
      <a href={whatsappPaymentLink('Nagad')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-orange-200 bg-white p-4 transition hover:border-orange-400 dark:border-orange-900 dark:bg-slate-900">
       <span className="block text-xs font-black uppercase tracking-wider text-orange-700 dark:text-orange-300">Nagad Personal</span>
       <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01785794707</span>
-      <span className="mt-1 block text-[11px] text-slate-500">Tap to open WhatsApp payment confirmation</span>
+      <span className="mt-1 block text-[11px] text-slate-500">{translateUi("Tap to open WhatsApp payment confirmation")}</span>
      </a>
     </div>
     <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3.5 text-sm font-black text-white transition hover:bg-emerald-800">
@@ -373,9 +373,9 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
    </section>}
 
    {!isAdmin&&<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>Previous Subscription Payments</div>
+    <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>{translateUi("Previous Subscription Payments")}</div>
     <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Transaction','Plan','Date','Method','Amount','Status'].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{transactions.map(tx=><tr key={tx.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-bold">{tx.transaction_no}</td><td className="p-3">{tx.subscription_plans?.name||tx.plan_id}</td><td className="p-3">{dateLabel(tx.paid_at||tx.created_at)}</td><td className="p-3">{tx.payment_method||tx.provider||'—'}</td><td className="p-3 font-bold">{money(tx.amount)}</td><td className="p-3 capitalize">{tx.status}</td></tr>)}</tbody></table></div>
-    {!transactions.length&&<p className="py-6 text-center text-sm text-slate-500">No previous subscription payment records.</p>}
+    {!transactions.length&&<p className="py-6 text-center text-sm text-slate-500">{translateUi("No previous subscription payment records.")}</p>}
    </section>}
   </>}
  </div>;

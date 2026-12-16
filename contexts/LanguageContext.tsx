@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { uiTranslations } from './uiTranslations';
 
 type Language = 'en' | 'bn';
 
@@ -6,6 +7,7 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: string) => string;
+  ui: (label: string) => string;
 }
 
 const translations: Record<Language, Record<string, string>> = {
@@ -165,11 +167,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const t = (key: string) => {
-    return translations[language][key] || key;
+    return translations[language][key] || (language === 'bn' ? uiTranslations[key] : undefined) || translations.en[key] || key;
   };
+  const ui = (label: string) => language === 'bn' ? (uiTranslations[label] || label) : label;
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, ui }}>
       {children}
     </LanguageContext.Provider>
   );
