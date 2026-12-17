@@ -5,11 +5,14 @@ import {
   KeyRound, Eye, EyeOff, Languages, LockKeyhole, Building2
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import OtpKeyInput from './OtpKeyInput';
 
-type AuthMode = 'login' | 'signup' | 'signup-verify' | 'forgot' | 'verify' | 'reset';
+type AuthMode = 'login' | 'login-verify' | 'signup' | 'signup-verify' | 'forgot' | 'verify' | 'reset';
 interface AuthResult { success: boolean; message?: string; requiresVerification?: boolean; }
 interface AuthProps {
   onLogin: (email: string, pass: string) => Promise<AuthResult>;
+  onVerifyLoginCode: (email: string, code: string) => Promise<AuthResult>;
+  onResendLoginCode: (email: string) => Promise<AuthResult>;
   onSignup: (email: string, pass: string, biz: string) => Promise<AuthResult>;
   onVerifySignupCode: (email: string, code: string) => Promise<AuthResult>;
   onResendSignupCode: (email: string) => Promise<AuthResult>;
@@ -20,7 +23,7 @@ interface AuthProps {
 }
 
 const Auth: React.FC<AuthProps> = ({
-  onLogin, onSignup, onVerifySignupCode, onResendSignupCode, onResetPassword, onVerifyResetCode, onUpdatePassword,
+  onLogin, onVerifyLoginCode, onResendLoginCode, onSignup, onVerifySignupCode, onResendSignupCode, onResetPassword, onVerifyResetCode, onUpdatePassword,
   isResetting = false
 }) => {
   const { ui: translateUi } = useUiLanguage();
@@ -53,6 +56,7 @@ const Auth: React.FC<AuthProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [otpFailed, setOtpFailed] = useState(false);
   const [transitionPhase, setTransitionPhase] = useState<'idle' | 'out' | 'in'>('idle');
   const transitionTimer = useRef<number | null>(null);
 
@@ -84,8 +88,25 @@ const Auth: React.FC<AuthProps> = ({
     try {
       if (mode === 'login') {
         const result = await onLogin(cleanEmail, pass);
-        if (!result.success) setErrorMsg(localizedMessage(result.message, 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।', 'The email or password is incorrect.'));
-        else localStorage.setItem('saved_email', cleanEmail);
+        if (!result.success) setErrorMsg(result.message === 'LOGIN_CODE_SEND_FAILED'
+          ? tr('লগইন কোড পাঠানো যায়নি। কিছুক্ষণ পর চেষ্টা করুন।', 'Could not send the sign-in code. Please try again later.')
+          : localizedMessage(result.message, 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।', 'The email or password is incorrect.'));
+        else if (result.requiresVerification) {
+          localStorage.setItem('saved_email', cleanEmail);
+          setPass('');
+          setMode('login-verify');
+          setInfoMsg(tr('আপনার ইমেইলে পাঠানো ৮ সংখ্যার কোড লিখুন।', 'Enter the 8-digit code sent to your email.'));
+        }
+      } else if (mode === 'login-verify') {
+        if (!validOtp(otp)) {
+          setErrorMsg(tr('৮ সংখ্যার কোড লিখুন।', 'Enter the 8-digit code.'));
+          return;
+        }
+        const result = await onVerifyLoginCode(cleanEmail, otp);
+        if (!result.success) {
+          setOtpFailed(true);
+          setErrorMsg(tr('কোড ভুল অথবা মেয়াদ শেষ হয়েছে। আবার চেষ্টা করুন।', 'The code is invalid or expired. Try again.'));
+        }
       } else if (mode === 'signup') {
         if (pass.length < 8) {
           setErrorMsg(tr('পাসওয়ার্ড অন্তত ৮ অক্ষরের হতে হবে।', 'Password must be at least 8 characters.'));
@@ -162,11 +183,14 @@ const Auth: React.FC<AuthProps> = ({
     setResending(true);
     clearMessages();
     try {
-      const result = mode === 'signup-verify'
+      const result = mode === 'login-verify' ? await onResendLoginCode(cleanEmail) : mode === 'signup-verify'
         ? await onResendSignupCode(cleanEmail)
         : await onResetPassword(cleanEmail);
       if (!result.success) setErrorMsg(localizedMessage(result.message, 'নতুন কোড পাঠানো যায়নি।', 'Could not send a new code.'));
-      else if (mode === 'signup-verify') setInfoMsg(tr('নতুন ৮ সংখ্যার যাচাইকরণ কোড পাঠানোর অনুরোধ সফল হয়েছে।', 'A new 8-digit signup code has been requested.'));
+      else if (mode === 'login-verify' || mode === 'signup-verify') {
+        setOtp(''); setOtpFailed(false);
+        setInfoMsg(tr('নতুন ৮ সংখ্যার কোড পাঠানো হয়েছে।', 'A new 8-digit code has been requested.'));
+      }
       else setInfoMsg(tr('এই Gmail-এ অ্যাকাউন্ট থাকলে রিসেট কোড পাঠানো হবে। Inbox/Spam দেখুন।', 'If an account exists for this Gmail, a reset code will be sent. Check Inbox/Spam.'));
     } catch {
       setErrorMsg(tr('কোড পুনরায় পাঠানো যায়নি। আবার চেষ্টা করুন।', 'Could not resend the code. Please try again.'));
@@ -177,6 +201,7 @@ const Auth: React.FC<AuthProps> = ({
 
   const title: Record<AuthMode, string> = {
     login: tr('আপনার অ্যাকাউন্টে প্রবেশ করুন', 'Welcome back'),
+    'login-verify': tr('লগইন কোড লিখুন', 'Enter your code'),
     signup: tr('নতুন অ্যাকাউন্ট তৈরি করুন', 'Create your account'),
     'signup-verify': tr('ইমেইল যাচাই করুন', 'Verify your email'),
     forgot: tr('পাসওয়ার্ড রিসেট করুন', 'Reset your password'),
@@ -185,6 +210,7 @@ const Auth: React.FC<AuthProps> = ({
   };
   const subtitle: Record<AuthMode, string> = {
     login: tr('আপনার Embroidery ব্যবসার হিসাব নিরাপদে পরিচালনা করুন।', 'Sign in to manage your embroidery business workspace.'),
+    'login-verify': tr('ইমেইলে পাঠানো ৮ সংখ্যার কোড দিয়ে যাচাই করুন।', 'Verify with the 8-digit code sent to your email.'),
     signup: tr('আপনার ব্যবসার জন্য নিরাপদ Workspace তৈরি করুন।', 'Create a secure workspace for your business.'),
     'signup-verify': tr('আপনার Gmail-এ পাঠানো ৮ সংখ্যার যাচাইকরণ কোড লিখুন।', 'Enter the 8-digit verification code sent to your email.'),
     forgot: tr('আপনার অ্যাকাউন্টের ইমেইল দিন। আমরা ৮ সংখ্যার যাচাইকরণ কোড পাঠাব।', 'Enter your account email. We will send an 8-digit verification code.'),
@@ -193,6 +219,7 @@ const Auth: React.FC<AuthProps> = ({
   };
   const buttonText: Record<AuthMode, string> = {
     login: tr('নিরাপদে লগ-ইন করুন', 'Sign in securely'),
+    'login-verify': tr('কোড যাচাই করুন', 'Verify code'),
     signup: tr('অ্যাকাউন্ট তৈরি করুন', 'Create account'),
     'signup-verify': tr('ইমেইল যাচাই করুন', 'Verify email'),
     forgot: tr('৮ সংখ্যার কোড পাঠান', 'Send 8-digit code'),
@@ -257,15 +284,16 @@ const Auth: React.FC<AuthProps> = ({
             {showEmail && (
               <label className="auth-field block space-y-2">
                 <span><Mail className="inline h-4 w-4" /> {tr('ইমেইল ঠিকানা', 'Email address')}</span>
-                <input type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} readOnly={mode === 'verify' || mode === 'signup-verify'} onChange={event => setEmail(event.target.value)} className="auth-input" placeholder={tr('আপনার ইমেইল লিখুন', 'name@example.com')} />
+                <input type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} readOnly={mode === 'verify' || mode === 'signup-verify' || mode === 'login-verify'} onChange={event => setEmail(event.target.value)} className="auth-input" placeholder={tr('আপনার ইমেইল লিখুন', 'name@example.com')} />
               </label>
             )}
 
-            {(mode === 'verify' || mode === 'signup-verify') && (
-              <label className="auth-field block space-y-2">
-                <span><KeyRound className="inline h-4 w-4" /> {tr('৮ সংখ্যার যাচাইকরণ কোড', '8-digit verification code')}</span>
-                <input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} required value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 8))} className="auth-input auth-otp-input text-center text-2xl font-black" placeholder="••••••••" />
-              </label>
+            {(mode === 'verify' || mode === 'signup-verify' || mode === 'login-verify') && (
+              <div className="auth-field">
+                <p className="mb-2"><KeyRound className="inline h-4 w-4" /> {tr('৮ সংখ্যার যাচাইকরণ কোড', '8-digit verification code')}</p>
+                <OtpKeyInput value={otp} label={tr('৮ সংখ্যার যাচাইকরণ কোড', '8-digit verification code')} failed={otpFailed}
+                  onChange={value => { setOtp(value); setOtpFailed(false); setErrorMsg(null); }} />
+              </div>
             )}
 
             {showPasswordField && (
@@ -299,7 +327,7 @@ const Auth: React.FC<AuthProps> = ({
             </button>
           </form>
 
-          {(mode === 'verify' || mode === 'signup-verify') && (
+          {(mode === 'verify' || mode === 'signup-verify' || mode === 'login-verify') && (
             <button type="button" onClick={handleResendCode} disabled={resending || loading} className="auth-link mt-4 w-full text-center disabled:opacity-50">
               {resending ? tr('কোড পাঠানো হচ্ছে...', 'Sending code...') : tr('কোড পাননি? আবার পাঠান', 'Did not receive a code? Resend')}
             </button>
@@ -308,7 +336,7 @@ const Auth: React.FC<AuthProps> = ({
           <div className="mt-6 border-t border-slate-200/80 pt-5 text-center">
             {mode === 'reset' ? (
               <p className="text-xs font-semibold text-slate-500">{tr('নতুন পাসওয়ার্ড সংরক্ষণ হলে আপনি অ্যাপে প্রবেশ করতে পারবেন।', 'You can sign in after saving your new password.')}</p>
-            ) : mode === 'forgot' || mode === 'verify' || mode === 'signup-verify' ? (
+            ) : mode === 'forgot' || mode === 'verify' || mode === 'signup-verify' || mode === 'login-verify' ? (
               <button type="button" onClick={() => switchMode('login')} className="auth-back-link"><ArrowLeft className="h-4 w-4" /> {tr('লগ-ইন-এ ফিরে যান', 'Back to sign in')}</button>
             ) : (
               <p className="text-xs font-medium text-slate-500">{tr('আপনার তথ্য এনক্রিপ্টেড ও সুরক্ষিত থাকে।', 'Your account information stays protected.')}</p>

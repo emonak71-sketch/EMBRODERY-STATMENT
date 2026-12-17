@@ -1,6 +1,7 @@
 
 // Import supabaseUrl directly to fix protected property access error
-import { supabase, supabaseUrl } from './supabaseClient';
+import { supabase, supabaseUrl, supabaseAnonKey } from './supabaseClient';
+import { createClient } from '@supabase/supabase-js';
 import { Party, Transaction } from '../types';
 import type { TransactionSaveResult } from './transactionRules';
 
@@ -41,7 +42,12 @@ const invokeAppLock = async (payload: Record<string, unknown>) => {
 export const dbService = {
   login: async (email: string, pass: string) => {
     if (!isConfigured()) return { success: false, message: 'Supabase ব্যাকএন্ড কনফিগার করা নেই।' };
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pass });
+    // Validate credentials in an isolated client. The app receives a session only
+    // after the email code is verified on the main client.
+    const verifier = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    const { error } = await verifier.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pass });
     if (error) {
       let msg = error.message;
       if (error.message.includes('Invalid login credentials')) {
@@ -51,7 +57,27 @@ export const dbService = {
       }
       return { success: false, message: msg };
     }
-    return { success: true, user: { id: data.user.id, email: data.user.email!, business_name: data.user.user_metadata?.business_name || 'EMBRODERY STATEMENT' } };
+    await verifier.auth.signOut({ scope: 'local' });
+    return await dbService.sendLoginCode(email);
+  },
+
+  sendLoginCode: async (email: string) => {
+    if (!isConfigured()) return { success: false, message: 'SUPABASE_NOT_CONFIGURED' };
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim().toLowerCase(), options: { shouldCreateUser: false }
+    });
+    if (error) return { success: false, message: 'LOGIN_CODE_SEND_FAILED' };
+    return { success: true, requiresVerification: true };
+  },
+
+  verifyLoginCode: async (email: string, token: string) => {
+    if (!isConfigured() || !/^\d{8}$/.test(token)) return { success: false, message: 'LOGIN_CODE_INVALID' };
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(), token, type: 'email'
+    });
+    return data.session && !error
+      ? { success: true }
+      : { success: false, message: 'LOGIN_CODE_INVALID' };
   },
   
   signup: async (email: string, pass: string, businessName: string) => {
