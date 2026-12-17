@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Loader2, AlertCircle, ShieldCheck, Mail,
@@ -22,6 +23,7 @@ const Auth: React.FC<AuthProps> = ({
   onLogin, onSignup, onVerifySignupCode, onResendSignupCode, onResetPassword, onVerifyResetCode, onUpdatePassword,
   isResetting = false
 }) => {
+  const { ui: translateUi } = useUiLanguage();
   const { language, setLanguage } = useLanguage();
   const bn = language === 'bn';
   const tr = (bangla: string, english: string) => bn ? bangla : english;
@@ -212,11 +214,11 @@ const Auth: React.FC<AuthProps> = ({
             <img src="/embroidery-statement-blue-logo.jpg?v=1" alt="Embroidery Statement" className="auth-logo" style={{objectFit: "contain"}} fetchPriority="high" />
           </div>
           <div className="auth-wordmark">EMBROIDERY <span>STATEMENT</span></div>
-          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.28em] text-slate-400 sm:text-xs">BUSINESS MANAGEMENT WORKSPACE</p>
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.28em] text-slate-400 sm:text-xs">{translateUi("BUSINESS MANAGEMENT WORKSPACE")}</p>
         </header>
 
         <section className="auth-panel auth-liquid-glass auth-panel-enter relative rounded-[2rem] p-6 sm:p-8">
-          <div className="auth-language-switch" role="group" aria-label="Choose language">
+          <div className="auth-language-switch" role="group" aria-label={translateUi("Choose language")}>
             <Languages className="h-4 w-4 text-blue-600" />
             <button type="button" onClick={() => setLanguage('en')} className={bn ? '' : 'active'} aria-pressed={!bn}>EN</button>
             <span aria-hidden="true" />
@@ -242,7 +244,7 @@ const Auth: React.FC<AuthProps> = ({
 
           {errorMsg && <div role="alert" className="auth-message auth-message-error mb-4 flex items-start gap-3 rounded-2xl p-3 text-sm font-semibold"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /><span>{errorMsg}</span></div>}
           {infoMsg && <div role="status" className="auth-message auth-message-info mb-4 flex items-start gap-3 rounded-2xl p-3 text-sm font-semibold"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" /><span>{infoMsg}</span></div>}
-          {mode === 'signup' && <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-3 text-xs font-semibold leading-relaxed text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><b>15-day free trial.</b> Use all app features free for 15 days from account creation. After the trial, choose a subscription to continue.</div>}
+          {mode === 'signup' && <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-3 text-xs font-semibold leading-relaxed text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><b>{translateUi("15-day free trial.")}</b>{' '}{translateUi("Use all app features free for 15 days from account creation. After the trial, choose a subscription to continue.")}</div>}
 
           <form onSubmit={handleSubmit} className="auth-form-stage space-y-4">
             {mode === 'signup' && (

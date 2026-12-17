@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useState, useMemo } from 'react';
 import { matchesTransaction } from '../services/transactionRules';
 import { ChevronRight, ArrowLeft, Calendar, FileText } from 'lucide-react';
@@ -11,6 +12,7 @@ interface MonthlyReportsProps {
 }
 
 const MonthlyReports: React.FC<MonthlyReportsProps> = ({ transactions, parties, setActiveTab }) => {
+  const { ui: translateUi } = useUiLanguage();
   const { t } = useLanguage();
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [transactionSearch, setTransactionSearch] = useState('');
@@ -108,7 +110,7 @@ const MonthlyReports: React.FC<MonthlyReportsProps> = ({ transactions, parties, 
         <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">{t('all_memos')}</h3>
-             <input type="search" aria-label="Search transactions" placeholder="Date, memo or party" value={transactionSearch}
+             <input type="search" aria-label={translateUi("Search transactions")} placeholder={translateUi("Date, memo or party")} value={transactionSearch}
                onChange={event => setTransactionSearch(event.target.value)} className="mt-2 rounded-lg border bg-transparent px-3 py-2 text-sm" />
           </div>
           <div className="overflow-x-auto">
@@ -140,7 +142,7 @@ const MonthlyReports: React.FC<MonthlyReportsProps> = ({ transactions, parties, 
                     </td>
                     <td className="p-4 text-right whitespace-nowrap text-slate-600 dark:text-slate-300">
                       <div className="flex flex-col items-end">
-                        <span>{tx.pcs} pcs</span>
+                        <span>{tx.pcs}{' '}{translateUi("pcs")}</span>
                         <span className="text-[10px] text-slate-400">@ ৳{tx.rate}</span>
                       </div>
                     </td>

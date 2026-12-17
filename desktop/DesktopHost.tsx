@@ -9,6 +9,7 @@ import {
 import {desktopInvoke, desktopListen, isWindowsDesktop, navigateDesktop, DesktopNavigation} from './tauriBridge';
 import {readReminderPreferences} from '../components/DesktopSettings';
 import DesktopUpdatePrompt from './DesktopUpdatePrompt';
+import { syncAttendanceReminders } from '../services/attendanceReminders';
 
 const DesktopHost:React.FC<{children:React.ReactNode}> = ({children}) => {
   const {language} = useLanguage();
@@ -29,6 +30,9 @@ const DesktopHost:React.FC<{children:React.ReactNode}> = ({children}) => {
       const now = Date.now();
       if (!force && now-lastCheckRef.current<45000) return;
       lastCheckRef.current=now;
+      // Prefer the account scheduler. Keep the installed app's local reminder
+      // as a fallback until the server migration is available.
+      try { await syncAttendanceReminders(); return; } catch { /* Use local reminders. */ }
       const prefs=readReminderPreferences();
       if (!prefs.enabled) return;
       const clock=bangladeshClock();

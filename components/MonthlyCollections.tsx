@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useState, useMemo } from 'react';
 import { matchesTransaction } from '../services/transactionRules';
 import { ChevronRight, ArrowLeft, Calendar, FileText } from 'lucide-react';
@@ -11,6 +12,7 @@ interface MonthlyCollectionsProps {
 }
 
 const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, parties, setActiveTab }) => {
+  const { ui: translateUi } = useUiLanguage();
   const { t } = useLanguage();
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [transactionSearch, setTransactionSearch] = useState('');
@@ -108,7 +110,7 @@ const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, p
         <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">{t('all_memos')}</h3>
-             <input type="search" aria-label="Search transactions" placeholder="Date, memo or party" value={transactionSearch}
+             <input type="search" aria-label={translateUi("Search transactions")} placeholder={translateUi("Date, memo or party")} value={transactionSearch}
                onChange={event => setTransactionSearch(event.target.value)} className="mt-2 rounded-lg border bg-transparent px-3 py-2 text-sm" />
           </div>
           <div className="overflow-x-auto">
@@ -140,7 +142,7 @@ const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, p
                     </td>
                     <td className="p-4 text-right whitespace-nowrap text-slate-600 dark:text-slate-300">
                       <div className="flex flex-col items-end">
-                        {tx.pcs ? <span>{tx.pcs} pcs</span> : <span>-</span>}
+                        {tx.pcs ? <span>{tx.pcs}{' '}{translateUi("pcs")}</span> : <span>-</span>}
                         {tx.rate ? <span className="text-[10px] text-slate-400">@ ৳{tx.rate}</span> : null}
                       </div>
                     </td>
@@ -168,9 +170,7 @@ const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, p
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter uppercase leading-none">
-              Monthly Collected
-            </h1>
+            <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter uppercase leading-none">{translateUi("Monthly Collected")}{' '}</h1>
             <p className="text-xs font-black text-slate-400 uppercase tracking-widest mt-1">
               {t('month_by_month')}
             </p>
@@ -180,7 +180,7 @@ const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, p
       
       <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden animate-in zoom-in-95 fade-in duration-500">
         {monthKeys.length === 0 ? (
-          <div className="p-8 text-center text-slate-500 text-sm font-bold">No collection records found</div>
+          <div className="p-8 text-center text-slate-500 text-sm font-bold">{translateUi("No collection records found")}</div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {monthKeys.map(month => {
@@ -202,7 +202,7 @@ const MonthlyCollections: React.FC<MonthlyCollectionsProps> = ({ transactions, p
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Total Collected</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">{translateUi("Total Collected")}</p>
                       <p className="text-sm font-black text-emerald-600">
                         ৳{data.totalWork.toLocaleString('en-IN')}
                       </p>
