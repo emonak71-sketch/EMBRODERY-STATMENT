@@ -108,8 +108,10 @@ jobs:
           $tag = "v$version"
           $headers = @{ Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; Authorization = "Bearer $env:GH_TOKEN"; 'Cache-Control' = 'no-cache' }
           $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" -Headers $headers -TimeoutSec 30
-          $asset = $release.assets | Where-Object { $_.name -eq $env:INSTALLER_NAME } | Select-Object -First 1
-          $sig = $release.assets | Where-Object { $_.name -eq "$($env:INSTALLER_NAME).sig" } | Select-Object -First 1
+          # GitHub replaces spaces in uploaded asset names with dots.
+          $publishedName = $env:INSTALLER_NAME.Replace(' ', '.')
+          $asset = $release.assets | Where-Object { $_.name -eq $publishedName } | Select-Object -First 1
+          $sig = $release.assets | Where-Object { $_.name -eq "$publishedName.sig" } | Select-Object -First 1
           if (-not $asset -or -not $sig) { throw "Published x86 installer or signature missing. Release assets: $($release.assets.name -join ', ')" }
           foreach ($url in @($asset.browser_download_url,$sig.browser_download_url)) {
             $response = Invoke-WebRequest -Uri $url -Method Head -MaximumRedirection 10 -TimeoutSec 60
