@@ -50,7 +50,12 @@ try{
   await page.getByRole('button',{name:'bKash'}).click();
   assert.equal(await page.getByRole('button',{name:'মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন'}).isEnabled(),false);
   await page.locator('input[type=file]').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:png});
-  assert.match(await page.getByRole('link',{name:'মালিকের হোয়াটসঅ্যাপ সরাসরি খুলুন'}).getAttribute('href'),/wa\.me/);
+  const bnLink=new URL(await page.getByRole('link',{name:'মালিকের হোয়াটসঅ্যাপ সরাসরি খুলুন'}).getAttribute('href'));
+  assert.equal(bnLink.hostname,'wa.me');
+  assert.match(bnLink.searchParams.get('text'),/Gmail: test@example.com/);
+  assert.match(bnLink.searchParams.get('text'),/Duration: 1 month/);
+  assert.match(bnLink.searchParams.get('text'),/Amount: BDT 99/);
+  assert.doesNotMatch(bnLink.searchParams.get('text'),/[\u0980-\u09FF]/);
   // Windows WebView does not reliably support the browser share sheet.
   const desktop=await browser.newPage();
   await desktop.addInitScript(()=>{
