@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { dbService } from '../services/supabaseService';
 import OwnerCustomerDirectory from './OwnerCustomerDirectory';
+import SubscriptionCheckout, {subscriptionDays, subscriptionPrices} from './SubscriptionCheckout';
 import { accountPlan } from '../desktop/subscriptionStatus';
 
 type Subscription = {
@@ -76,29 +77,7 @@ const shortDate=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dat
 
 const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onAccessRefresh?:()=>void|Promise<void>}>=({ownerMode=false,customerEmail='',onAccessRefresh})=>{
   const { ui: translateUi, language } = useUiLanguage();
- const [copiedNumber,setCopiedNumber]=useState('');
- const [copyError,setCopyError]=useState(false);
- useEffect(()=>{
-  if(!copiedNumber&&!copyError)return;
-  const timer=window.setTimeout(()=>{setCopiedNumber('');setCopyError(false);},3000);
-  return ()=>window.clearTimeout(timer);
- },[copiedNumber,copyError]);
- const copyNumber=async(number:string)=>{
-  setCopyError(false);
-  try{
-   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(number);
-   else{
-    const input=document.createElement('textarea');
-    input.value=number;input.style.position='fixed';input.style.opacity='0';
-    document.body.appendChild(input);input.select();
-    try{if(!document.execCommand('copy'))throw new Error('Copy failed');}
-    finally{input.remove();}
-   }
-   setCopiedNumber(number);
-  }catch{setCopiedNumber('');setCopyError(true);}
- };
- const displayNumber=(value:number)=>new Intl.NumberFormat(language==='bn'?'bn-BD':'en-BD',{useGrouping:false}).format(value);
- const [subscription,setSubscription]=useState<Subscription|null>(null);
+  const [subscription,setSubscription]=useState<Subscription|null>(null);
  const [transactions,setTransactions]=useState<BillingTransaction[]>([]);
  const [accessStatus,setAccessStatus]=useState<AccessStatus>(null);
  const [isAdmin,setIsAdmin]=useState(false);
@@ -124,7 +103,6 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
  const [searching,setSearching]=useState(false);
  const [granting,setGranting]=useState(false);
  const [directoryRevision,setDirectoryRevision]=useState(0);
- const [selectedPlanKey,setSelectedPlanKey]=useState<'monthly'|'annual'>('monthly');
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
@@ -219,31 +197,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
   finally{setGranting(false);}
  };
 
- const selectedCustomerPlan=selectedPlanKey==='monthly'
-  ? {name:'Monthly',duration:'30 days',days:30,amount:99}
-  : {name:'Annual',duration:'365 days',days:365,amount:999};
- const whatsappPaymentLink=(method:'bKash'|'Nagad')=>{
-  const message=language==='bn'?[
-   'আসসালামু আলাইকুম, আমি এমব্রয়ডারি স্টেটমেন্টের সাবস্ক্রিপশন পেমেন্ট পাঠিয়েছি।',
-   'জিমেইল: '+(customerEmail||''),
-   'প্যাকেজ: '+translateUi(selectedCustomerPlan.name),
-   'মেয়াদ: '+translateUi(selectedCustomerPlan.duration),
-   'টাকা: '+selectedCustomerPlan.amount.toLocaleString('bn-BD'),
-   'পেমেন্ট পদ্ধতি: '+translateUi(method==='bKash'?'bKash Personal':'Nagad Personal'),
-   'লেনদেন নম্বর: '
-  ].join('\n'):[
-   'Assalamu Alaikum, I sent my Embroidery Statement subscription payment.',
-   'Gmail: '+(customerEmail||''),
-   'Plan: '+selectedCustomerPlan.name,
-   'Duration: '+selectedCustomerPlan.duration,
-   'Amount: BDT '+selectedCustomerPlan.amount,
-   'Payment method: '+method,
-   'Transaction reference: '
-  ].join('\n');
-  return 'https://wa.me/8801650206700?text='+encodeURIComponent(message);
- };
-
- const plan=accountPlan(accessStatus);
+  const plan=accountPlan(accessStatus);
  const activeGrant=accessStatus?.access_source==='owner_grant'||plan?.scheduled;
  const activeSubscription=accessStatus?.access_source==='subscription';
 
@@ -336,7 +290,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
      <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
       <div className="mb-3 flex items-center gap-2 text-sm font-black"><CalendarDays size={16}/>Assign Subscription Duration</div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-       {[{value:'30',label:'30 Days'},{value:'90',label:'90 Days'},{value:'180',label:'6 Months · 180d'},{value:'365',label:'1 Year · 365d'}].map(option=><button key={option.value} type="button" onClick={()=>setDurationChoice(option.value)} className={'rounded-xl border px-3 py-3 text-xs font-black transition '+(durationChoice===option.value?'border-sky-600 bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200':'border-slate-200 text-slate-600 hover:border-sky-300 dark:border-slate-700 dark:text-slate-300')}>{option.label}</button>)}
+       {subscriptionDays.map((days,i)=><button key={days} type="button" onClick={()=>{setDurationChoice(String(days));setPaymentAmount(String(subscriptionPrices[i]));}} className={'rounded-xl border px-3 py-3 text-xs font-black transition '+(durationChoice===String(days)?'border-sky-600 bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200':'border-slate-200 text-slate-600 hover:border-sky-300 dark:border-slate-700 dark:text-slate-300')}>{language==='bn'?`${(i+1).toLocaleString('bn-BD')} মাস · ৳${subscriptionPrices[i].toLocaleString('bn-BD')}`:`${i+1} month${i?'s':''} · ৳${subscriptionPrices[i]}`}</button>)}
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">Custom duration
@@ -373,38 +327,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
       {grantHistory.length?<div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-xs"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Payment Date','Amount','Method','Txn Reference','Duration','Access Starts','Access Expires','Status'].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{grantHistory.map(row=><tr key={row.grant_id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3">{shortDate(row.payment_date||row.created_at)}</td><td className="p-3 font-black">{row.payment_amount_bdt===null?'—':money(Number(row.payment_amount_bdt))}</td><td className="p-3">{row.payment_method||'—'}</td><td className="p-3">{row.payment_reference||row.note||'—'}</td><td className="p-3 font-black">{row.granted_days} days</td><td className="p-3">{dateLabel(row.starts_at)}</td><td className="p-3">{dateLabel(row.ends_at)}</td><td className="p-3"><span className={'rounded-full px-2 py-1 font-bold '+(row.revoked_at?'bg-rose-100 text-rose-700':new Date(row.ends_at).getTime()>Date.now()?'bg-emerald-100 text-emerald-700':'bg-slate-100 text-slate-600')}>{row.revoked_at?'Revoked':new Date(row.ends_at).getTime()>Date.now()?'Active / Scheduled':'Expired'}</span></td></tr>)}</tbody></table></div>:<p className="py-5 text-center text-xs text-slate-500">No manual access grants have been recorded for this customer.</p>}
      </div>
     </div>}
-   </section>:<section className="space-y-5 rounded-2xl border border-sky-200 bg-sky-50 p-5 dark:border-sky-900 dark:bg-sky-950/30">
-    <div className="flex items-center gap-2 text-sm font-black text-sky-900 dark:text-sky-100"><CalendarClock size={17}/>{translateUi("Choose a subscription")}</div>
-    <p className="text-sm text-sky-900 dark:text-sky-100">{translateUi("Your verified Gmail:")}{' '}<strong className="break-all">{customerEmail||'—'}</strong></p>
-    <div className="grid gap-3 sm:grid-cols-2">
-     {([{key:'monthly',name:'Monthly',duration:'30 days',amount:99},{key:'annual',name:'Annual',duration:'365 days',amount:999}] as const).map(option=><button key={option.key} type="button" onClick={()=>setSelectedPlanKey(option.key)} aria-pressed={selectedPlanKey===option.key} className={'rounded-2xl border p-4 text-left transition '+(selectedPlanKey===option.key?'border-sky-600 bg-white shadow-md dark:bg-slate-900':'border-sky-200 bg-sky-50/50 hover:border-sky-400 dark:border-sky-800 dark:bg-slate-950/30')}>
-      <span className="block text-xs font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">{translateUi(option.name)}</span>
-      <span className="mt-2 block text-2xl font-black text-slate-900 dark:text-white">৳{displayNumber(option.amount)}</span>
-      <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">{language==='bn'?translateUi(option.duration):'for '+option.duration}</span>
-     </button>)}
-    </div>
-    <div className="grid gap-3 sm:grid-cols-2">
-     {([{method:'bKash',label:'bKash Personal',number:'01650206700',color:'pink'},
-        {method:'Nagad',label:'Nagad Personal',number:'01785794707',color:'orange'}] as const).map(({method,label,number,color})=>
-      <div key={method} className={'rounded-2xl border bg-white p-4 dark:bg-slate-900 '+(color==='pink'?'border-pink-200 dark:border-pink-900':'border-orange-200 dark:border-orange-900')}>
-       <span className={'block text-xs font-black uppercase tracking-wider '+(color==='pink'?'text-pink-700 dark:text-pink-300':'text-orange-700 dark:text-orange-300')}>{translateUi(label)}</span>
-       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-lg font-black text-slate-900 dark:text-white">{language==='bn'?number.replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]):number}</span>
-        <button type="button" onClick={()=>void copyNumber(number)} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold dark:border-slate-700">
-         {copiedNumber===number?<Check size={15}/>:<Copy size={15}/>} {translateUi(copiedNumber===number?'Number copied':'Copy number')}
-        </button>
-       </div>
-       <a href={whatsappPaymentLink(method)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs font-bold text-sky-700 underline dark:text-sky-300">{translateUi('Open WhatsApp payment confirmation')}</a>
-      </div>)}
-    </div>
-    <div role="status" aria-live="polite" className="sr-only">{copyError?translateUi('Could not copy number'):copiedNumber?translateUi('Number copied'):''}</div>
-    {copyError&&<p role="alert" className="text-sm text-rose-600">{translateUi('Could not copy number')}</p>}
-    <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3.5 text-sm font-black text-white transition hover:bg-emerald-800">
-     <MessageCircle size={17}/>{translateUi('WhatsApp')}: {language==='bn'?'০১৬৫০২০৬৭০০':'01650206700'}
-    </a>
-    <p className="text-xs leading-5 text-sky-900 dark:text-sky-100">{translateUi('After sending payment, open the WhatsApp message and press Send. It includes your Gmail, selected plan, duration, amount and payment method. The owner verifies payment and activates access.')}</p>
-    <p className="flex items-start gap-2 text-xs text-sky-800 dark:text-sky-200"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>{translateUi('Never share your bKash/Nagad PIN or OTP. Your account data stays saved if access expires.')}</p>
-   </section>}
+   </section>:<SubscriptionCheckout language={language} email={customerEmail}/>}
 
    {!isAdmin&&<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>{translateUi("Previous Subscription Payments")}</div>

@@ -1,7 +1,7 @@
 {
   "name": "embrodery-statement",
   "private": true,
-  "version": "1.0.31",
+  "version": "1.0.32",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,7 +26,8 @@
     "test:owner-customer-contacts": "node scripts/owner-customer-phone-contract.test.mjs",
     "test:accounting": "node desktop/accountingCore.test.mjs && node scripts/business-recovery-db.test.mjs",
     "test:updates": "node scripts/update-prompt-contract.test.mjs",
-    "test:statement-sharing": "node scripts/statement-sharing-db.test.mjs && node scripts/notification-language.test.mjs"
+    "test:statement-sharing": "node scripts/statement-sharing-db.test.mjs && node scripts/notification-language.test.mjs",
+    "test:subscription-checkout": "node scripts/subscription-checkout.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.1",
