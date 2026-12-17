@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build-customer:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       EMBROIDERY_UPDATE_PUBLIC_KEY: ${{ vars.EMBROIDERY_UPDATE_PUBLIC_KEY }}
