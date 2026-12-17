@@ -1,6 +1,7 @@
 
 // Import supabaseUrl directly to fix protected property access error
-import { supabase, supabaseUrl } from './supabaseClient';
+import { supabase, supabaseUrl, supabaseAnonKey } from './supabaseClient';
+import { createClient } from '@supabase/supabase-js';
 import { Party, Transaction } from '../types';
 import type { TransactionSaveResult } from './transactionRules';
 
@@ -41,7 +42,12 @@ const invokeAppLock = async (payload: Record<string, unknown>) => {
 export const dbService = {
   login: async (email: string, pass: string) => {
     if (!isConfigured()) return { success: false, message: 'Supabase ব্যাকএন্ড কনফিগার করা নেই।' };
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pass });
+    // Validate credentials in an isolated client. The app receives a session only
+    // after the email code is verified on the main client.
+    const verifier = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    const { error } = await verifier.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pass });
     if (error) {
       let msg = error.message;
       if (error.message.includes('Invalid login credentials')) {
@@ -51,7 +57,27 @@ export const dbService = {
       }
       return { success: false, message: msg };
     }
-    return { success: true, user: { id: data.user.id, email: data.user.email!, business_name: data.user.user_metadata?.business_name || 'EMBRODERY STATEMENT' } };
+    await verifier.auth.signOut({ scope: 'local' });
+    return await dbService.sendLoginCode(email);
+  },
+
+  sendLoginCode: async (email: string) => {
+    if (!isConfigured()) return { success: false, message: 'SUPABASE_NOT_CONFIGURED' };
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim().toLowerCase(), options: { shouldCreateUser: false }
+    });
+    if (error) return { success: false, message: 'LOGIN_CODE_SEND_FAILED' };
+    return { success: true, requiresVerification: true };
+  },
+
+  verifyLoginCode: async (email: string, token: string) => {
+    if (!isConfigured() || !/^\d{8}$/.test(token)) return { success: false, message: 'LOGIN_CODE_INVALID' };
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(), token, type: 'email'
+    });
+    return data.session && !error
+      ? { success: true }
+      : { success: false, message: 'LOGIN_CODE_INVALID' };
   },
   
   signup: async (email: string, pass: string, businessName: string) => {
@@ -155,6 +181,25 @@ export const dbService = {
       ]);
       return { parties: parties.data || [], transactions: txs.data || [], products: products.data || [], expenses: expenses.data || [], sales: sales.data || [] };
     } catch (err) { return { parties: [], transactions: [], products: [], expenses: [], sales: [] }; }
+  },
+
+  getStatementExportData: async () => {
+    const {data:{session},error:sessionError}=await supabase.auth.getSession();
+    if(sessionError||!session?.user?.id)throw new Error('Sign in again to export statements.');
+    const uid=session.user.id;
+    const readPages=async(table:'Parties'|'Transactions')=>{
+      const rows:any[]=[];
+      for(let offset=0;;){
+        const {data,error}=await supabase.from(table).select('*').eq('user_id',uid)
+          .order('id',{ascending:true}).range(offset,offset+499);
+        if(error)throw error;
+        if(!data?.length)break;
+        rows.push(...data);offset+=data.length;
+      }
+      return rows;
+    };
+    const [parties,transactions]=await Promise.all([readPages('Parties'),readPages('Transactions')]);
+    return {parties:parties as Party[],transactions:transactions as Transaction[]};
   },
 
   addParty: async (party: Omit<Party, 'id' | 'created_at'>) => {
@@ -306,6 +351,11 @@ export const dbService = {
     const { data, error } = await supabase.from('billing_transactions').select('*, subscription_plans(name,billing_interval)')
       .eq('user_id', uid).order('created_at', { ascending: false }).limit(Math.max(1, Math.min(limit, 200)));
     if (error) throw handleDbError(error, 'loading transaction history');
+    return data || [];
+  },
+  getMySubscriptionPaymentHistory: async () => {
+    const { data, error } = await supabase.rpc('get_my_subscription_payment_history');
+    if (error) throw handleDbError(error, 'loading owner-recorded subscription payments');
     return data || [];
   },
   getMyBillingInvoices: async (limit = 100) => {

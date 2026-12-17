@@ -53,6 +53,20 @@ export async function desktopOpenUrl(url: string): Promise<void> {
   await window.__TAURI__!.opener.openUrl(url);
 }
 
+export async function openWhatsAppConfirmation(url: string): Promise<void> {
+  const parsed=new URL(url);
+  if(parsed.protocol!=='https:'||parsed.hostname!=='wa.me'||parsed.pathname!=='/8801650206700'||
+    parsed.username||parsed.password||parsed.port||!parsed.searchParams.has('text')) {
+    throw new Error('Invalid WhatsApp confirmation link.');
+  }
+  if(isTauriApp()) {
+    if(!window.__TAURI__?.opener?.openUrl)throw new Error('Native URL opener unavailable.');
+    await window.__TAURI__.opener.openUrl(url);
+  } else {
+    window.location.assign(url);
+  }
+}
+
 export async function desktopInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   if (!isTauriApp()) throw new Error('Native application feature is unavailable in the web application.');
   return window.__TAURI__!.core.invoke<T>(command, args);

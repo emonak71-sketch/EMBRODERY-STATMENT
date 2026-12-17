@@ -16,19 +16,27 @@ try {
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   const address = server.httpServer.address();
   const response = await page.goto('http://127.0.0.1:' + address.port);
-  await page.waitForTimeout(1500);
+  await page.getByRole('button', {name:'বাংলা',exact:true}).first().waitFor({state:'visible',timeout:30000});
   if (!(await page.getByRole('button', {name:'বাংলা', exact:true}).count())) {
     throw new Error('Startup failed: ' + response?.status() + ' ' + (await page.locator('body').innerText()).slice(0, 700) + ' ' + errors.join('; '));
   }
   await page.getByRole('button', { name: 'বাংলা', exact: true }).first().click();
   await page.getByRole('button', { name: 'Continue / চালিয়ে যান' }).click();
-  await page.waitForTimeout(3000);
+  await page.locator('html[data-app-ready="true"]').waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('app_language')), 'bn');
   await page.reload();
-  assert.equal(await page.getByRole('button', { name: 'বাংলা', exact: true }).first().getAttribute('aria-pressed'), 'true');
-  await page.getByRole('button', { name: 'English', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Continue / চালিয়ে যান' }).click();
-  assert.equal(await page.evaluate(() => localStorage.getItem('app_language')), 'en');
+  await page.locator('html[data-app-ready="true"]').waitFor();
+  await page.getByRole('button', { name: 'Continue / চালিয়ে যান' }).waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(() => localStorage.getItem('app_language')), 'bn');
+  assert.equal(await page.evaluate(() => localStorage.getItem('app_language_selected_v1')), 'true');
+  // A different browser profile has its own first-run selection.
+  const fresh=await browser.newPage({viewport:{width:390,height:844}});
+  await fresh.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  await fresh.goto('http://127.0.0.1:'+address.port);
+  await fresh.getByRole('button', { name: 'English', exact: true }).first().click();
+  await fresh.getByRole('button', { name: 'Continue / চালিয়ে যান' }).click();
+  assert.equal(await fresh.evaluate(() => localStorage.getItem('app_language')), 'en');
+  await fresh.close();
   assert.deepEqual(errors, []);
   console.log('Language selection and persistence passed at mobile width.');
 } finally {

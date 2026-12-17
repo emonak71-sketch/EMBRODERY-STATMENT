@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const source=readFileSync(new URL('../services/notificationLanguage.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const module={exports:{}};
+new Function('module','exports',js)(module,module.exports);
+const {notificationText}=module.exports;
+const notice={title:'Attendance reminder',body:'Morning attendance is still incomplete. Please record it.',payload:{kind:'attendance_reminder',session:'morning'}};
+assert.deepEqual(notificationText(notice,'en',x=>x),{title:notice.title,body:notice.body});
+assert.match(notificationText(notice,'bn',x=>x).body,/সকালের/);
+assert.match(notificationText({...notice,payload:{kind:'attendance_reminder',session:'night'}},'bn',x=>x).body,/রাতের/);
+assert.match(notificationText({title:'Your Pro access is activated',body:'original',payload:{days:30,ends_at:'2027-01-19T08:00:00Z'}},'bn',x=>x).body,/৩০/);
+assert.equal(notificationText({title:'Support team replied',body:'Customer-written text'},'bn',x=>x).body,'Customer-written text');
+console.log('Notification language tests passed.');

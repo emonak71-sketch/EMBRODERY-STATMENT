@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 
+export const LANGUAGE_SELECTED_KEY = 'app_language_selected_v1';
+
 export default function StartupLanguage({ children }: { children: React.ReactNode }) {
   const { language, setLanguage } = useLanguage();
   const [choice, setChoice] = useState(language);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => {
+    try { return localStorage.getItem(LANGUAGE_SELECTED_KEY) === 'true'; }
+    catch { return false; }
+  });
   if (ready) return <>{children}</>;
   return (
     <main className="min-h-screen min-h-[100dvh] flex items-center justify-center bg-slate-950 p-5 text-white">
@@ -20,7 +25,11 @@ export default function StartupLanguage({ children }: { children: React.ReactNod
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => { setLanguage(choice); setReady(true); }}
+        <button type="button" onClick={() => {
+          setLanguage(choice);
+          try { localStorage.setItem(LANGUAGE_SELECTED_KEY, 'true'); } catch {}
+          setReady(true);
+        }}
           className="w-full rounded-xl bg-blue-600 p-3 font-bold">Continue / চালিয়ে যান</button>
       </section>
     </main>

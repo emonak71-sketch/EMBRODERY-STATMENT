@@ -11,8 +11,14 @@ import DesktopSettings from './DesktopSettings';
 import AttendanceReminderSettings from './AttendanceReminderSettings';
 import AccountPlanStatus from './AccountPlanStatus';
 import type { AccountAccess } from '../desktop/subscriptionStatus';
+import AppearanceSettings from './AppearanceSettings';
+import type { Appearance } from '../desktop/appearance';
 
 interface SettingsProps {
+  appearance: Appearance;
+  onAppearanceChange: (value: Appearance) => void;
+  dark: boolean;
+  onDarkChange: (value: boolean) => void;
   setActiveTab?: (tab: string) => void;
   user: User | null;
   onUpdateProfile: (email: string, biz: string) => Promise<void>;
@@ -28,7 +34,7 @@ const isMobileDevice = () => {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 };
 
-const Settings: React.FC<SettingsProps> = ({ user, onUpdateProfile, onAppLockUpdated, setActiveTab, accountAccess=null, onViewPlans, onShowGuide }) => {
+const Settings: React.FC<SettingsProps> = ({ user, onUpdateProfile, onAppLockUpdated, setActiveTab, accountAccess=null, onViewPlans, onShowGuide, appearance, onAppearanceChange, dark, onDarkChange }) => {
   const { ui: translateUi } = useUiLanguage();
   const { t, language, setLanguage } = useLanguage();
   const [email, setEmail] = useState(user?.email || '');
@@ -82,10 +88,10 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdateProfile, onAppLockUpd
         </div>
         <div>
           <h1 className="text-4xl font-black text-slate-900 dark:text-white uppercase tracking-tighter">{translateUi("Workspace Settings")}</h1>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">{translateUi("Manage your business profile")}</p>
         </div>
       </div>
 
+      <AppearanceSettings appearance={appearance} onChange={onAppearanceChange} dark={dark} onDarkChange={onDarkChange} />
       <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-3 text-lg font-bold">{language === 'bn' ? 'অ্যাপের ভাষা' : 'App language'}</h2>
         <div className="flex flex-wrap gap-2">
@@ -182,23 +188,6 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdateProfile, onAppLockUpd
         </p>
       </div>
 
-      <section aria-label={translateUi("About Embroidery Statement")} className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-4">
-          <img src="/embroidery-statement-blue-logo.jpg" alt="Embroidery Statement logo" className="h-16 w-16 rounded-2xl object-contain" />
-          <div>
-            <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">{translateUi("About Embroidery Statement")}</h3>
-            <p className="mt-1 text-xs text-slate-500">{translateUi("Brand identity & application information")}</p>
-          </div>
-        </div>
-        <div className="mt-5 border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
-          <p><strong>{translateUi("Owner:")}</strong> Em On</p>
-          <p className="mt-2"><strong>{translateUi("Brand:")}</strong> Embroidery Statement</p>
-          <p className="mt-2"><strong>{translateUi("Facebook:")}</strong> <a className="font-semibold text-primary-600 hover:underline" href="https://www.facebook.com/embroderystatment/" target="_blank" rel="noreferrer">facebook.com/embroderystatment</a></p>
-          <p className="mt-2"><strong>{translateUi("WhatsApp:")}</strong> <a className="font-semibold text-primary-600 hover:underline" href="https://wa.me/8801650206700" target="_blank" rel="noreferrer">01650206700</a></p>
-          <p className="mt-2"><strong>{translateUi("Brand & logo ownership:")}</strong> Embroidery Statement</p>
-          <p className="mt-2 text-slate-400">{translateUi("Official brand information and contact details.")}</p>
-        </div>
-      </section>
     </div>
   );
 };

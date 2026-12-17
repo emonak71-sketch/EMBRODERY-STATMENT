@@ -2,10 +2,11 @@ import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   CalendarDays, CheckCircle2, Clock3, CreditCard, History, LockKeyhole,
-  RefreshCw, Search, ShieldCheck, UserRound, CalendarClock, Phone, Save, MessageCircle
+  RefreshCw, Search, ShieldCheck, UserRound, CalendarClock, Phone, Save, MessageCircle, Copy, Check
 } from 'lucide-react';
 import { dbService } from '../services/supabaseService';
 import OwnerCustomerDirectory from './OwnerCustomerDirectory';
+import SubscriptionCheckout, {subscriptionDays, subscriptionPrices} from './SubscriptionCheckout';
 import { accountPlan } from '../desktop/subscriptionStatus';
 
 type Subscription = {
@@ -69,15 +70,22 @@ type AccessGrant = {
   created_at:string;
   granted_by_email:string|null;
 };
+type SubscriptionPaymentHistory = {
+  grant_id:string; granted_days:number; payment_date:string|null;
+  payment_amount_bdt:number|null; payment_method:string|null; payment_reference:string|null;
+  starts_at:string; ends_at:string; revoked_at:string|null; created_at:string;
+};
 
 const money=(n:number)=>new Intl.NumberFormat('en-BD',{style:'currency',currency:'BDT',maximumFractionDigits:2}).format(Number(n)||0);
 const dateLabel=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'—';
 const shortDate=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(value)):'—';
 
 const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onAccessRefresh?:()=>void|Promise<void>}>=({ownerMode=false,customerEmail='',onAccessRefresh})=>{
-  const { ui: translateUi } = useUiLanguage();
- const [subscription,setSubscription]=useState<Subscription|null>(null);
+  const { ui: translateUi, language } = useUiLanguage();
+  const [subscription,setSubscription]=useState<Subscription|null>(null);
  const [transactions,setTransactions]=useState<BillingTransaction[]>([]);
+ const [recordedPayments,setRecordedPayments]=useState<SubscriptionPaymentHistory[]>([]);
+ const [historyError,setHistoryError]=useState(false);
  const [accessStatus,setAccessStatus]=useState<AccessStatus>(null);
  const [isAdmin,setIsAdmin]=useState(false);
  const [loading,setLoading]=useState(true);
@@ -102,20 +110,23 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
  const [searching,setSearching]=useState(false);
  const [granting,setGranting]=useState(false);
  const [directoryRevision,setDirectoryRevision]=useState(0);
- const [selectedPlanKey,setSelectedPlanKey]=useState<'monthly'|'annual'>('monthly');
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
   try{
-   const [s,t,access,admin]=await Promise.all([
+   setHistoryError(false);
+   const [s,t,access,admin,recorded]=await Promise.all([
     dbService.getMySubscription(),
     dbService.getMyBillingTransactions(),
     dbService.getMyTrialStatus(),
-    ownerMode ? dbService.isBillingAdmin() : Promise.resolve(false)
+    ownerMode ? dbService.isBillingAdmin() : Promise.resolve(false),
+    ownerMode ? Promise.resolve([]) : dbService.getMySubscriptionPaymentHistory().catch(()=>null)
    ]);
    if(ownerMode&&!admin)throw new Error('Owner access required. Sign in with the authorised Owner account.');
    setSubscription(s as Subscription|null);
    setTransactions(t as BillingTransaction[]);
+   setRecordedPayments((recorded||[]) as SubscriptionPaymentHistory[]);
+   setHistoryError(recorded===null);
    setIsAdmin(Boolean(ownerMode&&admin));
    setAccessStatus(access as AccessStatus);
    await onAccessRefresh?.();
@@ -197,23 +208,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
   finally{setGranting(false);}
  };
 
- const selectedCustomerPlan=selectedPlanKey==='monthly'
-  ? {name:'Monthly',duration:'30 days',days:30,amount:99}
-  : {name:'Annual',duration:'365 days',days:365,amount:999};
- const whatsappPaymentLink=(method:'bKash'|'Nagad')=>{
-  const message=[
-   'Assalamu Alaikum, I sent my Embroidery Statement subscription payment.',
-   'Gmail: '+(customerEmail||''),
-   'Plan: '+selectedCustomerPlan.name,
-   'Duration: '+selectedCustomerPlan.duration,
-   'Amount: BDT '+selectedCustomerPlan.amount,
-   'Payment method: '+method,
-   'Transaction reference: '
-  ].join('\n');
-  return 'https://wa.me/8801650206700?text='+encodeURIComponent(message);
- };
-
- const plan=accountPlan(accessStatus);
+  const plan=accountPlan(accessStatus);
  const activeGrant=accessStatus?.access_source==='owner_grant'||plan?.scheduled;
  const activeSubscription=accessStatus?.access_source==='subscription';
 
@@ -221,10 +216,10 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
   <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
    <div>
     <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[10px] font-black uppercase tracking-[.2em] text-sky-700">
-     {isAdmin?<ShieldCheck size={13}/>:<CreditCard size={13}/>} {isAdmin?'Owner Control Center':'Account Access'}
+    {isAdmin?<ShieldCheck size={13}/>:<CreditCard size={13}/>} {translateUi(isAdmin?'Owner Control Center':'Account Access')}
     </div>
-    <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">{isAdmin?'Owner Subscription Dashboard':'Subscription & Access'}</h1>
-    <p className="mt-1 text-sm text-slate-500">{isAdmin?'Find a registered customer by email and manually activate the exact access period after verifying payment.':'Check your trial or subscription status and contact the app owner to purchase or renew access.'}</p>
+    <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">{translateUi(isAdmin?'Owner Subscription Dashboard':'Subscription & Access')}</h1>
+    <p className="mt-1 text-sm text-slate-500">{translateUi(isAdmin?'Find a registered customer by email and manually activate the exact access period after verifying payment.':'Check your trial or subscription status and contact the app owner to purchase or renew access.')}</p>
    </div>
    <button onClick={()=>void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
     <RefreshCw size={14} className={loading?'animate-spin':''}/>{translateUi("Refresh")}{' '}</button>
@@ -235,7 +230,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
 
   {loading?<div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">{translateUi("Loading access records…")}</div>:<>
    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div className="flex items-center gap-2 text-sm font-black"><ShieldCheck size={17} className="text-emerald-600"/>{isAdmin?'Owner Account':'Your Current Access'}</div>
+    <div className="flex items-center gap-2 text-sm font-black"><ShieldCheck size={17} className="text-emerald-600"/>{translateUi(isAdmin?'Owner Account':'Your Current Access')}</div>
     {isAdmin?<div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><div className="text-xl font-black text-emerald-700">{translateUi("Unlimited Owner Access")}</div><p className="mt-1 text-xs text-slate-500">This account is registered as the billing owner. It does not need a customer subscription.</p></div><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800">{translateUi("OWNER VERIFIED")}</span></div>
     :accessStatus?.access_source==='owner_admin'?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">{translateUi("Account Access Active")}</div><p className="text-sm text-slate-600 dark:text-slate-300">Your account is active. Customer sign-in and account data remain separate from Owner Control Center permissions.</p></div>
     :activeGrant||activeSubscription?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">{translateUi("Pro Version")}</div><p className="text-sm text-slate-600 dark:text-slate-300">{translateUi("View your remaining days and expiry in Settings.")}</p></div>
@@ -306,7 +301,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
      <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
       <div className="mb-3 flex items-center gap-2 text-sm font-black"><CalendarDays size={16}/>Assign Subscription Duration</div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-       {[{value:'30',label:'30 Days'},{value:'90',label:'90 Days'},{value:'180',label:'6 Months · 180d'},{value:'365',label:'1 Year · 365d'}].map(option=><button key={option.value} type="button" onClick={()=>setDurationChoice(option.value)} className={'rounded-xl border px-3 py-3 text-xs font-black transition '+(durationChoice===option.value?'border-sky-600 bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200':'border-slate-200 text-slate-600 hover:border-sky-300 dark:border-slate-700 dark:text-slate-300')}>{option.label}</button>)}
+       {subscriptionDays.map((days,i)=><button key={days} type="button" onClick={()=>{setDurationChoice(String(days));setPaymentAmount(String(subscriptionPrices[i]));}} className={'rounded-xl border px-3 py-3 text-xs font-black transition '+(durationChoice===String(days)?'border-sky-600 bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200':'border-slate-200 text-slate-600 hover:border-sky-300 dark:border-slate-700 dark:text-slate-300')}>{language==='bn'?`${(i+1).toLocaleString('bn-BD')} মাস · ৳${subscriptionPrices[i].toLocaleString('bn-BD')}`:`${i+1} month${i?'s':''} · ৳${subscriptionPrices[i]}`}</button>)}
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">Custom duration
@@ -343,39 +338,27 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
       {grantHistory.length?<div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-xs"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Payment Date','Amount','Method','Txn Reference','Duration','Access Starts','Access Expires','Status'].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{grantHistory.map(row=><tr key={row.grant_id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3">{shortDate(row.payment_date||row.created_at)}</td><td className="p-3 font-black">{row.payment_amount_bdt===null?'—':money(Number(row.payment_amount_bdt))}</td><td className="p-3">{row.payment_method||'—'}</td><td className="p-3">{row.payment_reference||row.note||'—'}</td><td className="p-3 font-black">{row.granted_days} days</td><td className="p-3">{dateLabel(row.starts_at)}</td><td className="p-3">{dateLabel(row.ends_at)}</td><td className="p-3"><span className={'rounded-full px-2 py-1 font-bold '+(row.revoked_at?'bg-rose-100 text-rose-700':new Date(row.ends_at).getTime()>Date.now()?'bg-emerald-100 text-emerald-700':'bg-slate-100 text-slate-600')}>{row.revoked_at?'Revoked':new Date(row.ends_at).getTime()>Date.now()?'Active / Scheduled':'Expired'}</span></td></tr>)}</tbody></table></div>:<p className="py-5 text-center text-xs text-slate-500">No manual access grants have been recorded for this customer.</p>}
      </div>
     </div>}
-   </section>:<section className="space-y-5 rounded-2xl border border-sky-200 bg-sky-50 p-5 dark:border-sky-900 dark:bg-sky-950/30">
-    <div className="flex items-center gap-2 text-sm font-black text-sky-900 dark:text-sky-100"><CalendarClock size={17}/>{translateUi("Choose a subscription")}</div>
-    <p className="text-sm text-sky-900 dark:text-sky-100">{translateUi("Your verified Gmail:")}{' '}<strong className="break-all">{customerEmail||'—'}</strong></p>
-    <div className="grid gap-3 sm:grid-cols-2">
-     {([{key:'monthly',name:'Monthly',duration:'30 days',amount:99},{key:'annual',name:'Annual',duration:'365 days',amount:999}] as const).map(option=><button key={option.key} type="button" onClick={()=>setSelectedPlanKey(option.key)} aria-pressed={selectedPlanKey===option.key} className={'rounded-2xl border p-4 text-left transition '+(selectedPlanKey===option.key?'border-sky-600 bg-white shadow-md dark:bg-slate-900':'border-sky-200 bg-sky-50/50 hover:border-sky-400 dark:border-sky-800 dark:bg-slate-950/30')}>
-      <span className="block text-xs font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">{option.name}</span>
-      <span className="mt-2 block text-2xl font-black text-slate-900 dark:text-white">৳{option.amount}</span>
-      <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">for {option.duration}</span>
-     </button>)}
-    </div>
-    <div className="grid gap-3 sm:grid-cols-2">
-     <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-pink-200 bg-white p-4 transition hover:border-pink-400 dark:border-pink-900 dark:bg-slate-900">
-      <span className="block text-xs font-black uppercase tracking-wider text-pink-700 dark:text-pink-300">bKash Personal</span>
-      <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01650206700</span>
-      <span className="mt-1 block text-[11px] text-slate-500">{translateUi("Tap to open WhatsApp payment confirmation")}</span>
-     </a>
-     <a href={whatsappPaymentLink('Nagad')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-orange-200 bg-white p-4 transition hover:border-orange-400 dark:border-orange-900 dark:bg-slate-900">
-      <span className="block text-xs font-black uppercase tracking-wider text-orange-700 dark:text-orange-300">Nagad Personal</span>
-      <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01785794707</span>
-      <span className="mt-1 block text-[11px] text-slate-500">{translateUi("Tap to open WhatsApp payment confirmation")}</span>
-     </a>
-    </div>
-    <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3.5 text-sm font-black text-white transition hover:bg-emerald-800">
-     <MessageCircle size={17}/>WhatsApp: 01650206700
-    </a>
-    <p className="text-xs leading-5 text-sky-900 dark:text-sky-100">After sending payment, open the WhatsApp message and press Send. It includes your Gmail, selected plan, duration, amount and payment method. The owner verifies payment and activates access.</p>
-    <p className="flex items-start gap-2 text-xs text-sky-800 dark:text-sky-200"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>Never share your bKash/Nagad PIN or OTP. Your account data stays saved if access expires.</p>
-   </section>}
+   </section>:<SubscriptionCheckout language={language} email={customerEmail}/>}
 
    {!isAdmin&&<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>{translateUi("Previous Subscription Payments")}</div>
-    <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Transaction','Plan','Date','Method','Amount','Status'].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{transactions.map(tx=><tr key={tx.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-bold">{tx.transaction_no}</td><td className="p-3">{tx.subscription_plans?.name||tx.plan_id}</td><td className="p-3">{dateLabel(tx.paid_at||tx.created_at)}</td><td className="p-3">{tx.payment_method||tx.provider||'—'}</td><td className="p-3 font-bold">{money(tx.amount)}</td><td className="p-3 capitalize">{tx.status}</td></tr>)}</tbody></table></div>
-    {!transactions.length&&<p className="py-6 text-center text-sm text-slate-500">{translateUi("No previous subscription payment records.")}</p>}
+    {historyError&&<p role="alert" className="mb-3 text-sm text-rose-600">{language==='bn'?'মালিকের পেমেন্ট রেকর্ড লোড করা যায়নি। আবার লোড করুন।':'Owner-recorded payments could not be loaded. Please refresh.'}</p>}
+    {recordedPayments.length>0&&<div className="mb-5 space-y-2">
+     <h3 className="text-xs font-black">{language==='bn'?'মালিকের যাচাই করা পেমেন্ট':'Owner-recorded subscription payments'}</h3>
+     {recordedPayments.map(row=><div key={row.grant_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+      <div><strong>{shortDate(row.payment_date||row.created_at)}</strong><div className="text-xs text-slate-500">
+       {row.granted_days} {language==='bn'?'দিন':'days'} · {row.payment_method||(language==='bn'?'পদ্ধতি লেখা নেই':'Method not recorded')}
+       {row.payment_reference&&<> · {row.payment_reference}</>}
+      </div></div>
+      <div className="text-right"><strong>{row.payment_amount_bdt===null?(language==='bn'?'টাকা লেখা নেই':'Amount not recorded'):money(Number(row.payment_amount_bdt))}</strong>
+       <div className="text-xs text-slate-500">{row.revoked_at?(language==='bn'?'বাতিল':'Revoked'):new Date(row.starts_at).getTime()>Date.now()?(language==='bn'?'অপেক্ষমাণ':'Scheduled'):new Date(row.ends_at).getTime()>Date.now()?(language==='bn'?'চালু':'Active'):(language==='bn'?'মেয়াদ শেষ':'Expired')}</div>
+      </div>
+     </div>)}
+    </div>}
+    {transactions.length>0&&<><h3 className="mb-2 text-xs font-black">{language==='bn'?'অনলাইন পেমেন্ট':'Online payments'}</h3>
+    <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Transaction','Plan','Date','Method','Amount','Status'].map(x=><th key={x} className="p-3">{translateUi(x)}</th>)}</tr></thead><tbody>{transactions.map(tx=><tr key={tx.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-bold">{tx.transaction_no}</td><td className="p-3">{translateUi(tx.subscription_plans?.name||tx.plan_id)}</td><td className="p-3">{dateLabel(tx.paid_at||tx.created_at)}</td><td className="p-3">{tx.payment_method||tx.provider||'—'}</td><td className="p-3 font-bold">{money(tx.amount)}</td><td className="p-3 capitalize">{translateUi(tx.status.charAt(0).toUpperCase()+tx.status.slice(1))}</td></tr>)}</tbody></table></div>
+    </>}
+    {!transactions.length&&!recordedPayments.length&&!historyError&&<p className="py-6 text-center text-sm text-slate-500">{translateUi("No previous subscription payment records.")}</p>}
    </section>}
   </>}
  </div>;

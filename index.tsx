@@ -6,6 +6,7 @@ import DesktopHost from './desktop/DesktopHost';
 import AndroidUpdateBanner from './components/AndroidUpdateBanner';
 import StartupBoundary from './components/StartupBoundary';
 import StartupLanguage from './components/StartupLanguage';
+import SharedStatement from './components/SharedStatement';
 
 console.log('Mounting Embrodery Statement App...');
 
@@ -15,8 +16,11 @@ if (!rootElement) {
 }
 
 const root = ReactDOM.createRoot(rootElement);
+const sharedToken = window.location.hash.match(/^#statement=([a-f0-9]{64})$/)?.[1];
 root.render(
   <React.StrictMode>
-    <StartupBoundary><LanguageProvider><AndroidUpdateBanner/><StartupLanguage><DesktopHost><App /></DesktopHost></StartupLanguage></LanguageProvider></StartupBoundary>
+    {sharedToken
+      ? <LanguageProvider><SharedStatement token={sharedToken}/></LanguageProvider>
+      : <StartupBoundary><LanguageProvider><AndroidUpdateBanner/><StartupLanguage><DesktopHost><App /></DesktopHost></StartupLanguage></LanguageProvider></StartupBoundary>}
   </React.StrictMode>
 );
