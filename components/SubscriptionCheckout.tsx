@@ -9,15 +9,10 @@ const wallets = [
   { name:'Nagad', number:'01785794707', packageName:'com.konasl.nagad', appStore:'https://apps.apple.com/bd/app/nagad/id1471844924' }
 ] as const;
 
-export function subscriptionMessage(bn:boolean, email:string, months:number, amount:number, method:string) {
-  return bn ? [
-    'আসসালামু আলাইকুম, আমি এমব্রয়ডারি স্টেটমেন্টের সাবস্ক্রিপশনের টাকা পাঠিয়েছি।',
-    'জিমেইল: '+email, 'মেয়াদ: '+months.toLocaleString('bn-BD')+' মাস',
-    'টাকা: ৳'+amount.toLocaleString('bn-BD'), 'পদ্ধতি: '+method,
-    'লেনদেন নম্বর: ', 'পেমেন্টের স্ক্রিনশট সংযুক্ত করছি।'
-  ].join('\n') : [
+export function subscriptionMessage(email:string, months:number, amount:number, method:string) {
+  return [
     'Assalamu Alaikum, I sent my Embroidery Statement subscription payment.',
-    'Gmail: '+email, 'Duration: '+months+' months', 'Amount: BDT '+amount,
+    'Gmail: '+email, 'Duration: '+months+' '+(months===1?'month':'months'), 'Amount: BDT '+amount,
     'Method: '+method, 'Transaction ID: ', 'I will attach the payment screenshot.'
   ].join('\n');
 }
@@ -52,7 +47,7 @@ export default function SubscriptionCheckout({language,email}:{language:'bn'|'en
   },[file]);
   const amount=subscriptionPrices[months-1];
   const wallet=method===null?null:wallets[method];
-  const message=wallet?subscriptionMessage(bn,email,months,amount,wallet.name):'';
+  const message=wallet?subscriptionMessage(email,months,amount,wallet.name):'';
   const whatsapp='https://wa.me/8801650206700?text='+encodeURIComponent(message);
   async function copy(value:string) {
     try {
