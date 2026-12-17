@@ -2,7 +2,7 @@ import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   CalendarDays, CheckCircle2, Clock3, CreditCard, History, LockKeyhole,
-  RefreshCw, Search, ShieldCheck, UserRound, CalendarClock, Phone, Save, MessageCircle
+  RefreshCw, Search, ShieldCheck, UserRound, CalendarClock, Phone, Save, MessageCircle, Copy, Check
 } from 'lucide-react';
 import { dbService } from '../services/supabaseService';
 import OwnerCustomerDirectory from './OwnerCustomerDirectory';
@@ -75,7 +75,29 @@ const dateLabel=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dat
 const shortDate=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'}).format(new Date(value)):'—';
 
 const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onAccessRefresh?:()=>void|Promise<void>}>=({ownerMode=false,customerEmail='',onAccessRefresh})=>{
-  const { ui: translateUi } = useUiLanguage();
+  const { ui: translateUi, language } = useUiLanguage();
+ const [copiedNumber,setCopiedNumber]=useState('');
+ const [copyError,setCopyError]=useState(false);
+ useEffect(()=>{
+  if(!copiedNumber&&!copyError)return;
+  const timer=window.setTimeout(()=>{setCopiedNumber('');setCopyError(false);},3000);
+  return ()=>window.clearTimeout(timer);
+ },[copiedNumber,copyError]);
+ const copyNumber=async(number:string)=>{
+  setCopyError(false);
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(number);
+   else{
+    const input=document.createElement('textarea');
+    input.value=number;input.style.position='fixed';input.style.opacity='0';
+    document.body.appendChild(input);input.select();
+    try{if(!document.execCommand('copy'))throw new Error('Copy failed');}
+    finally{input.remove();}
+   }
+   setCopiedNumber(number);
+  }catch{setCopiedNumber('');setCopyError(true);}
+ };
+ const displayNumber=(value:number)=>new Intl.NumberFormat(language==='bn'?'bn-BD':'en-BD',{useGrouping:false}).format(value);
  const [subscription,setSubscription]=useState<Subscription|null>(null);
  const [transactions,setTransactions]=useState<BillingTransaction[]>([]);
  const [accessStatus,setAccessStatus]=useState<AccessStatus>(null);
@@ -221,10 +243,10 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
   <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
    <div>
     <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[10px] font-black uppercase tracking-[.2em] text-sky-700">
-     {isAdmin?<ShieldCheck size={13}/>:<CreditCard size={13}/>} {isAdmin?'Owner Control Center':'Account Access'}
+    {isAdmin?<ShieldCheck size={13}/>:<CreditCard size={13}/>} {translateUi(isAdmin?'Owner Control Center':'Account Access')}
     </div>
-    <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">{isAdmin?'Owner Subscription Dashboard':'Subscription & Access'}</h1>
-    <p className="mt-1 text-sm text-slate-500">{isAdmin?'Find a registered customer by email and manually activate the exact access period after verifying payment.':'Check your trial or subscription status and contact the app owner to purchase or renew access.'}</p>
+    <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">{translateUi(isAdmin?'Owner Subscription Dashboard':'Subscription & Access')}</h1>
+    <p className="mt-1 text-sm text-slate-500">{translateUi(isAdmin?'Find a registered customer by email and manually activate the exact access period after verifying payment.':'Check your trial or subscription status and contact the app owner to purchase or renew access.')}</p>
    </div>
    <button onClick={()=>void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
     <RefreshCw size={14} className={loading?'animate-spin':''}/>{translateUi("Refresh")}{' '}</button>
@@ -235,7 +257,7 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
 
   {loading?<div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">{translateUi("Loading access records…")}</div>:<>
    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div className="flex items-center gap-2 text-sm font-black"><ShieldCheck size={17} className="text-emerald-600"/>{isAdmin?'Owner Account':'Your Current Access'}</div>
+    <div className="flex items-center gap-2 text-sm font-black"><ShieldCheck size={17} className="text-emerald-600"/>{translateUi(isAdmin?'Owner Account':'Your Current Access')}</div>
     {isAdmin?<div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><div className="text-xl font-black text-emerald-700">{translateUi("Unlimited Owner Access")}</div><p className="mt-1 text-xs text-slate-500">This account is registered as the billing owner. It does not need a customer subscription.</p></div><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800">{translateUi("OWNER VERIFIED")}</span></div>
     :accessStatus?.access_source==='owner_admin'?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">{translateUi("Account Access Active")}</div><p className="text-sm text-slate-600 dark:text-slate-300">Your account is active. Customer sign-in and account data remain separate from Owner Control Center permissions.</p></div>
     :activeGrant||activeSubscription?<div className="mt-3 space-y-2"><div className="text-xl font-black text-emerald-700">{translateUi("Pro Version")}</div><p className="text-sm text-slate-600 dark:text-slate-300">{translateUi("View your remaining days and expiry in Settings.")}</p></div>
@@ -348,33 +370,37 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
     <p className="text-sm text-sky-900 dark:text-sky-100">{translateUi("Your verified Gmail:")}{' '}<strong className="break-all">{customerEmail||'—'}</strong></p>
     <div className="grid gap-3 sm:grid-cols-2">
      {([{key:'monthly',name:'Monthly',duration:'30 days',amount:99},{key:'annual',name:'Annual',duration:'365 days',amount:999}] as const).map(option=><button key={option.key} type="button" onClick={()=>setSelectedPlanKey(option.key)} aria-pressed={selectedPlanKey===option.key} className={'rounded-2xl border p-4 text-left transition '+(selectedPlanKey===option.key?'border-sky-600 bg-white shadow-md dark:bg-slate-900':'border-sky-200 bg-sky-50/50 hover:border-sky-400 dark:border-sky-800 dark:bg-slate-950/30')}>
-      <span className="block text-xs font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">{option.name}</span>
-      <span className="mt-2 block text-2xl font-black text-slate-900 dark:text-white">৳{option.amount}</span>
-      <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">for {option.duration}</span>
+      <span className="block text-xs font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">{translateUi(option.name)}</span>
+      <span className="mt-2 block text-2xl font-black text-slate-900 dark:text-white">৳{displayNumber(option.amount)}</span>
+      <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">{language==='bn'?translateUi(option.duration):'for '+option.duration}</span>
      </button>)}
     </div>
     <div className="grid gap-3 sm:grid-cols-2">
-     <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-pink-200 bg-white p-4 transition hover:border-pink-400 dark:border-pink-900 dark:bg-slate-900">
-      <span className="block text-xs font-black uppercase tracking-wider text-pink-700 dark:text-pink-300">bKash Personal</span>
-      <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01650206700</span>
-      <span className="mt-1 block text-[11px] text-slate-500">{translateUi("Tap to open WhatsApp payment confirmation")}</span>
-     </a>
-     <a href={whatsappPaymentLink('Nagad')} target="_blank" rel="noopener noreferrer" className="rounded-2xl border border-orange-200 bg-white p-4 transition hover:border-orange-400 dark:border-orange-900 dark:bg-slate-900">
-      <span className="block text-xs font-black uppercase tracking-wider text-orange-700 dark:text-orange-300">Nagad Personal</span>
-      <span className="mt-2 block text-lg font-black text-slate-900 dark:text-white">01785794707</span>
-      <span className="mt-1 block text-[11px] text-slate-500">{translateUi("Tap to open WhatsApp payment confirmation")}</span>
-     </a>
+     {([{method:'bKash',label:'bKash Personal',number:'01650206700',color:'pink'},
+        {method:'Nagad',label:'Nagad Personal',number:'01785794707',color:'orange'}] as const).map(({method,label,number,color})=>
+      <div key={method} className={'rounded-2xl border bg-white p-4 dark:bg-slate-900 '+(color==='pink'?'border-pink-200 dark:border-pink-900':'border-orange-200 dark:border-orange-900')}>
+       <span className={'block text-xs font-black uppercase tracking-wider '+(color==='pink'?'text-pink-700 dark:text-pink-300':'text-orange-700 dark:text-orange-300')}>{translateUi(label)}</span>
+       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-lg font-black text-slate-900 dark:text-white">{language==='bn'?number.replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]):number}</span>
+        <button type="button" onClick={()=>void copyNumber(number)} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold dark:border-slate-700">
+         {copiedNumber===number?<Check size={15}/>:<Copy size={15}/>} {translateUi(copiedNumber===number?'Number copied':'Copy number')}
+        </button>
+       </div>
+       <a href={whatsappPaymentLink(method)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs font-bold text-sky-700 underline dark:text-sky-300">{translateUi('Open WhatsApp payment confirmation')}</a>
+      </div>)}
     </div>
+    <div role="status" aria-live="polite" className="sr-only">{copyError?translateUi('Could not copy number'):copiedNumber?translateUi('Number copied'):''}</div>
+    {copyError&&<p role="alert" className="text-sm text-rose-600">{translateUi('Could not copy number')}</p>}
     <a href={whatsappPaymentLink('bKash')} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3.5 text-sm font-black text-white transition hover:bg-emerald-800">
-     <MessageCircle size={17}/>WhatsApp: 01650206700
+     <MessageCircle size={17}/>{translateUi('WhatsApp')}: {language==='bn'?'০১৬৫০২০৬৭০০':'01650206700'}
     </a>
-    <p className="text-xs leading-5 text-sky-900 dark:text-sky-100">After sending payment, open the WhatsApp message and press Send. It includes your Gmail, selected plan, duration, amount and payment method. The owner verifies payment and activates access.</p>
-    <p className="flex items-start gap-2 text-xs text-sky-800 dark:text-sky-200"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>Never share your bKash/Nagad PIN or OTP. Your account data stays saved if access expires.</p>
+    <p className="text-xs leading-5 text-sky-900 dark:text-sky-100">{translateUi('After sending payment, open the WhatsApp message and press Send. It includes your Gmail, selected plan, duration, amount and payment method. The owner verifies payment and activates access.')}</p>
+    <p className="flex items-start gap-2 text-xs text-sky-800 dark:text-sky-200"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>{translateUi('Never share your bKash/Nagad PIN or OTP. Your account data stays saved if access expires.')}</p>
    </section>}
 
    {!isAdmin&&<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>{translateUi("Previous Subscription Payments")}</div>
-    <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Transaction','Plan','Date','Method','Amount','Status'].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{transactions.map(tx=><tr key={tx.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-bold">{tx.transaction_no}</td><td className="p-3">{tx.subscription_plans?.name||tx.plan_id}</td><td className="p-3">{dateLabel(tx.paid_at||tx.created_at)}</td><td className="p-3">{tx.payment_method||tx.provider||'—'}</td><td className="p-3 font-bold">{money(tx.amount)}</td><td className="p-3 capitalize">{tx.status}</td></tr>)}</tbody></table></div>
+    <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Transaction','Plan','Date','Method','Amount','Status'].map(x=><th key={x} className="p-3">{translateUi(x)}</th>)}</tr></thead><tbody>{transactions.map(tx=><tr key={tx.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-bold">{tx.transaction_no}</td><td className="p-3">{translateUi(tx.subscription_plans?.name||tx.plan_id)}</td><td className="p-3">{dateLabel(tx.paid_at||tx.created_at)}</td><td className="p-3">{tx.payment_method||tx.provider||'—'}</td><td className="p-3 font-bold">{money(tx.amount)}</td><td className="p-3 capitalize">{translateUi(tx.status.charAt(0).toUpperCase()+tx.status.slice(1))}</td></tr>)}</tbody></table></div>
     {!transactions.length&&<p className="py-6 text-center text-sm text-slate-500">{translateUi("No previous subscription payment records.")}</p>}
    </section>}
   </>}
