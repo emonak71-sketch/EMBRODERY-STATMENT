@@ -79,9 +79,10 @@ jobs:
           import fs from 'node:fs';
           const path = 'src-tauri/tauri.conf.json';
           const config = JSON.parse(fs.readFileSync(path, 'utf8'));
-          config.bundle.targets = ['dmg'];
+          config.bundle.targets = ['app', 'dmg'];
           config.bundle.icon = ['icons/icon.png', 'icons/icon.icns'];
           config.plugins.updater.pubkey = process.env.EMBROIDERY_UPDATE_PUBLIC_KEY;
+          config.plugins.updater.endpoints = [`https://github.com/${process.env.GITHUB_REPOSITORY}/releases/latest/download/latest-customer-macos.json`];
           fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
           NODE
 
@@ -91,7 +92,7 @@ jobs:
       - name: Build signed Customer macOS Apple Silicon DMG
         run: npx --yes @tauri-apps/cli@2 build --target aarch64-apple-darwin --bundles dmg
 
-      - name: Verify both DMG installers and updater signatures
+      - name: Verify both DMG installers and signed updater archives
         id: assets
         shell: bash
         run: |
@@ -100,24 +101,30 @@ jobs:
           ARM_DIR='src-tauri/target/aarch64-apple-darwin/release/bundle/dmg'
           INTEL_DMG=$(find "$INTEL_DIR" -maxdepth 1 -name '*.dmg' -print -quit)
           ARM_DMG=$(find "$ARM_DIR" -maxdepth 1 -name '*.dmg' -print -quit)
+          INTEL_ARCHIVE=$(find 'src-tauri/target/x86_64-apple-darwin/release/bundle/macos' -maxdepth 1 -name '*.app.tar.gz' -print -quit)
+          ARM_ARCHIVE=$(find 'src-tauri/target/aarch64-apple-darwin/release/bundle/macos' -maxdepth 1 -name '*.app.tar.gz' -print -quit)
           test -n "$INTEL_DMG" || { echo "Intel DMG missing"; exit 1; }
           test -n "$ARM_DMG" || { echo "Apple Silicon DMG missing"; exit 1; }
           for file in "$INTEL_DMG" "$ARM_DMG"; do
             test -s "$file"
-            test -s "$file.sig" || { echo "Updater signature missing for $file"; exit 1; }
             hdiutil verify "$file"
             shasum -a 256 "$file"
+          done
+          for file in "$INTEL_ARCHIVE" "$ARM_ARCHIVE"; do
+            test -s "$file" && test -s "$file.sig" || { echo "Updater archive or signature missing"; exit 1; }
           done
           INTEL_NAME="Embroidery.Statement_${APP_VERSION}_macOS_x64.dmg"
           ARM_NAME="Embroidery.Statement_${APP_VERSION}_macOS_arm64.dmg"
           cp "$INTEL_DMG" "$INTEL_NAME"
-          cp "$INTEL_DMG.sig" "$INTEL_NAME.sig"
           cp "$ARM_DMG" "$ARM_NAME"
-          cp "$ARM_DMG.sig" "$ARM_NAME.sig"
+          cp "$INTEL_ARCHIVE" "$INTEL_NAME.app.tar.gz"
+          cp "$INTEL_ARCHIVE.sig" "$INTEL_NAME.app.tar.gz.sig"
+          cp "$ARM_ARCHIVE" "$ARM_NAME.app.tar.gz"
+          cp "$ARM_ARCHIVE.sig" "$ARM_NAME.app.tar.gz.sig"
           echo "INTEL_NAME=$INTEL_NAME" >> "$GITHUB_ENV"
           echo "ARM_NAME=$ARM_NAME" >> "$GITHUB_ENV"
-          echo "INTEL_SIG=$(cat "$INTEL_NAME.sig")" >> "$GITHUB_ENV"
-          echo "ARM_SIG=$(cat "$ARM_NAME.sig")" >> "$GITHUB_ENV"
+          echo "INTEL_SIG=$(cat "$INTEL_NAME.app.tar.gz.sig")" >> "$GITHUB_ENV"
+          echo "ARM_SIG=$(cat "$ARM_NAME.app.tar.gz.sig")" >> "$GITHUB_ENV"
 
       - name: Generate Customer macOS updater manifest
         shell: bash
@@ -135,11 +142,11 @@ jobs:
             platforms: {
               'darwin-x86_64': {
                 signature: process.env.INTEL_SIG,
-                url: `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(intel)}`
+                url: `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(intel + '.app.tar.gz')}`
               },
               'darwin-aarch64': {
                 signature: process.env.ARM_SIG,
-                url: `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(arm)}`
+                url: `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(arm + '.app.tar.gz')}`
               }
             }
           };
@@ -155,7 +162,7 @@ jobs:
             sleep 60
           done
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload "$RELEASE_TAG" "$INTEL_NAME" "$INTEL_NAME.sig" "$ARM_NAME" "$ARM_NAME.sig" latest-customer-macos.json --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$RELEASE_TAG" "$INTEL_NAME" "$INTEL_NAME.app.tar.gz" "$INTEL_NAME.app.tar.gz.sig" "$ARM_NAME" "$ARM_NAME.app.tar.gz" "$ARM_NAME.app.tar.gz.sig" latest-customer-macos.json --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Verify published macOS release assets
         shell: bash
@@ -166,7 +173,7 @@ jobs:
           import fs from 'node:fs';
           const release = JSON.parse(fs.readFileSync('release-assets.json', 'utf8'));
           const names = new Set(release.assets.map(a => a.name));
-          for (const name of [process.env.INTEL_NAME, process.env.ARM_NAME, process.env.INTEL_NAME + '.sig', process.env.ARM_NAME + '.sig', 'latest-customer-macos.json']) {
+          for (const name of [process.env.INTEL_NAME, process.env.ARM_NAME, ...[process.env.INTEL_NAME, process.env.ARM_NAME].flatMap(name => [name + '.app.tar.gz', name + '.app.tar.gz.sig']), 'latest-customer-macos.json']) {
             if (!names.has(name)) throw new Error('Missing published release asset: ' + name);
           }
           console.log('Both signed Customer macOS installers and updater manifest are published.');
