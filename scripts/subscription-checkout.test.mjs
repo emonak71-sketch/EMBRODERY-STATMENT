@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+import {chromium} from 'playwright';
+import {existsSync} from 'node:fs';
+const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0},logLevel:'error',plugins:[{
+  name:'checkout-test-page',
+  configureServer(s){s.middlewares.use((req,res,next)=>{
+    if(!req.url?.startsWith('/__checkout_test'))return next();
+    res.setHeader('Content-Type','text/html');
+    res.end('<html><body><div id="root"></div><script type="module" src="/scripts/checkout-test-entry.tsx"></script></body></html>');
+  });}
+}]});
+await server.listen();
+let browser;
+try{
+  browser=await chromium.launch(existsSync(chrome)?{executablePath:chrome,headless:true}:{headless:true});
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const base='http://127.0.0.1:'+server.httpServer.address().port;
+  await page.goto(base+'/__checkout_test');
+  await page.getByRole('button',{name:'Subscription',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Nagad'}).count(),0);
+  const prices=[99,179,259,349,429,509,589,669,749,839,919,999];
+  for(let i=0;i<prices.length;i++){
+    await page.getByRole('button',{name:new RegExp('^'+(i+1)+' month')}).click();
+    await page.getByRole('button',{name:'Nagad'}).click();
+    const link=await page.getByRole('link',{name:'Send confirmation to owner on WhatsApp'}).getAttribute('href');
+    const url=new URL(link);
+    assert.equal(url.pathname,'/8801650206700');
+    assert.match(url.searchParams.get('text'),new RegExp('Amount: BDT '+prices[i]+'\\n'));
+    assert.match(url.searchParams.get('text'),/Gmail: test@example.com/);
+    assert.match(url.searchParams.get('text'),/Method: Nagad/);
+  }
+  await page.evaluate(()=>sessionStorage.clear());
+  await page.goto(base+'/__checkout_test?bn');
+  await page.getByRole('button',{name:'সাবস্ক্রিপশন',exact:true}).click();
+  await page.getByRole('button',{name:/^১ মাস/}).click();
+  await page.getByRole('button',{name:'bKash'}).click();
+  assert.match(await page.getByRole('link',{name:'মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন'}).getAttribute('href'),/wa\.me/);
+  console.log('Subscription checkout: all 12 prices, wallet selection, WhatsApp details and Bangla passed.');
+}finally{await browser?.close();await server.close();}
