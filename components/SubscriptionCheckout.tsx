@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarClock, Check, ChevronDown, Copy, MessageCircle, Smartphone } from 'lucide-react';
+import {isWindowsDesktop,openWhatsAppConfirmation} from '../desktop/tauriBridge';
 
 export const subscriptionPrices = [99,179,259,349,429,509,589,669,749,839,919,999] as const;
 export const subscriptionDays = [30,60,90,120,150,180,210,240,270,300,330,365] as const;
@@ -41,6 +42,7 @@ export default function SubscriptionCheckout({language,email}:{language:'bn'|'en
   },[months,method,chosen]);
   const [copied,setCopied]=useState('');
   const [error,setError]=useState('');
+  const [shareNotice,setShareNotice]=useState('');
   const [file,setFile]=useState<File|null>(null);
   const [preview,setPreview]=useState('');
   useEffect(()=>{
@@ -71,32 +73,38 @@ export default function SubscriptionCheckout({language,email}:{language:'bn'|'en
     }
     setFile(selected);
   }
-  async function shareScreenshot() {
-    if(!file||!email||!wallet)return;
-    try {
-      if(navigator.canShare?.({files:[file]}) && navigator.share) {
-        await navigator.share({files:[file],text:message});
-        return;
-      }
-      // WhatsApp links cannot attach files. Copy a PNG where supported so the
-      // customer can paste it into the prefilled conversation.
-      window.open(whatsapp,'_blank','noopener,noreferrer');
+  async function copyReceipt(receipt:File) {
       try {
         if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw new Error();
-        const bitmap=await createImageBitmap(file);
+        const bitmap=await createImageBitmap(receipt);
         const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
         const context=canvas.getContext('2d');if(!context)throw new Error();
         context.drawImage(bitmap,0,0);bitmap.close();
         const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error()),'image/png'));
         await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
-        setError(label('Screenshot copied. Paste it into WhatsApp before sending.','স্ক্রিনশট কপি হয়েছে। পাঠানোর আগে WhatsApp-এ পেস্ট করুন।'));
+        setShareNotice(label('Screenshot copied. Paste it into WhatsApp before sending.','স্ক্রিনশট কপি হয়েছে। পাঠানোর আগে WhatsApp-এ পেস্ট করুন।'));
       }catch{
-        setError(label('Attach the selected screenshot in WhatsApp before sending.','পাঠানোর আগে WhatsApp-এ স্ক্রিনশট যুক্ত করুন।'));
+        setShareNotice(label('WhatsApp opened. Attach the selected screenshot before sending.','WhatsApp খুলেছে। পাঠানোর আগে স্ক্রিনশট যুক্ত করুন।'));
       }
-    } catch(e) {
-      if(!(e instanceof Error && e.name==='AbortError')) {
-        setError(label('Sharing is unavailable. Use the direct WhatsApp link and attach the screenshot.','শেয়ার করা যায়নি। সরাসরি হোয়াটসঅ্যাপ খুলে স্ক্রিনশট যুক্ত করুন।'));
+  }
+  async function shareScreenshot() {
+    if(!file||!email||!wallet)return;
+    setError('');setShareNotice('');
+    if(!isWindowsDesktop()&&navigator.canShare?.({files:[file]})&&navigator.share){
+      try { await navigator.share({files:[file],text:message});return; }
+      catch(e){if(e instanceof Error&&e.name==='AbortError')return;}
+    }
+    try {
+      // The native opener is required inside the Windows desktop app.
+      // Browsers navigate in the current tab so popup blocking cannot suppress it.
+      if(isWindowsDesktop()) {
+        await openWhatsAppConfirmation(whatsapp);
+        await copyReceipt(file);
+      } else {
+        window.location.assign(whatsapp);
       }
+    }catch{
+      setError(label('Could not open WhatsApp. Copy the message link and open it in your browser.','WhatsApp খোলা যায়নি। বার্তার লিংক কপি করে ব্রাউজারে খুলুন।'));
     }
   }
   const android=typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent);
@@ -137,7 +145,13 @@ export default function SubscriptionCheckout({language,email}:{language:'bn'|'en
       </label>
       {preview&&<img src={preview} alt={label('Selected payment screenshot','বাছাই করা পেমেন্ট স্ক্রিনশট')} className="max-h-48 max-w-full rounded-lg object-contain"/>}
       <button type="button" disabled={!file||!email} onClick={()=>void shareScreenshot()} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"><MessageCircle size={17}/>{label('Send confirmation to owner on WhatsApp','মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন')}</button>
-      {file&&email&&<a href={whatsapp} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-sky-700 underline dark:text-sky-300">{label('Open owner’s WhatsApp directly','মালিকের হোয়াটসঅ্যাপ সরাসরি খুলুন')}</a>}
+      {file&&email&&<div className="flex flex-wrap gap-3 text-xs font-bold text-sky-700 dark:text-sky-300">
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={e=>{
+          if(isWindowsDesktop()){e.preventDefault();void shareScreenshot();}
+        }} className="underline">{label('Open owner’s WhatsApp directly','মালিকের হোয়াটসঅ্যাপ সরাসরি খুলুন')}</a>
+        <button type="button" onClick={()=>void copy(whatsapp)} className="underline">{label('Copy WhatsApp link','WhatsApp লিংক কপি করুন')}</button>
+      </div>}
+      {shareNotice&&<p role="status" className="text-xs text-emerald-600 dark:text-emerald-300">{shareNotice}</p>}
       <p className="text-xs">{label('Your Gmail, duration and amount are filled in. If the share sheet opens, choose WhatsApp and the owner’s number. If WhatsApp opens directly, attach the screenshot before sending. Never share your PIN or OTP.','জিমেইল, মেয়াদ ও টাকা বার্তায় বসবে। শেয়ার তালিকা খুললে WhatsApp ও মালিকের নম্বর বাছুন। সরাসরি WhatsApp খুললে পাঠানোর আগে স্ক্রিনশট যুক্ত করুন। পিন বা ওটিপি দেবেন না।')}</p>
     </div>}
     </>}

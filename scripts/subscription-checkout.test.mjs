@@ -51,5 +51,24 @@ try{
   assert.equal(await page.getByRole('button',{name:'মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন'}).isEnabled(),false);
   await page.locator('input[type=file]').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:png});
   assert.match(await page.getByRole('link',{name:'মালিকের হোয়াটসঅ্যাপ সরাসরি খুলুন'}).getAttribute('href'),/wa\.me/);
+  // Windows WebView does not reliably support the browser share sheet.
+  const desktop=await browser.newPage();
+  await desktop.addInitScript(()=>{
+    window.__TAURI__={core:{invoke:async()=>{}},opener:{openUrl:async(url)=>{window.__openedUrl=url;}}};
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+    Object.defineProperty(navigator,'share',{value:async()=>{throw new Error('Share unavailable');}});
+  });
+  await desktop.goto(base+'/__checkout_test');
+  await desktop.getByRole('button',{name:'Subscription',exact:true}).click();
+  await desktop.getByRole('button',{name:/^2 months/}).click();
+  await desktop.getByRole('button',{name:'bKash'}).click();
+  await desktop.locator('input[type=file]').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:png});
+  await desktop.getByRole('button',{name:'Send confirmation to owner on WhatsApp'}).click();
+  await desktop.waitForFunction(()=>Boolean(window.__openedUrl));
+  const opened=new URL(await desktop.evaluate(()=>window.__openedUrl));
+  assert.equal(opened.hostname,'wa.me');
+  assert.equal(opened.pathname,'/8801650206700');
+  assert.match(opened.searchParams.get('text'),/Amount: BDT 179/);
+  await desktop.close();
   console.log('Subscription checkout: all 12 prices, wallet selection, WhatsApp details and Bangla passed.');
 }finally{await browser?.close();await server.close();}
