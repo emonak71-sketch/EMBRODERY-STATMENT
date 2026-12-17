@@ -1,7 +1,7 @@
 {
   "name": "embrodery-statement",
   "private": true,
-  "version": "1.0.32",
+  "version": "1.0.33",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -28,11 +28,14 @@
     "test:updates": "node scripts/update-prompt-contract.test.mjs",
     "test:statement-sharing": "node scripts/statement-sharing-db.test.mjs && node scripts/notification-language.test.mjs",
     "test:subscription-checkout": "node scripts/subscription-checkout.test.mjs",
-    "test:subscription-history": "node scripts/subscription-history-db.test.mjs"
+    "test:subscription-history": "node scripts/subscription-history-db.test.mjs",
+    "test:statement-export": "node scripts/statement-export.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.1",
+    "fflate": "^0.8.4",
     "html-to-image": "^1.11.11",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.563.0",
     "pg": "^8.22.0",
     "qrcode.react": "4.2.0",
