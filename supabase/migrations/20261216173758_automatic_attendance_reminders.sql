@@ -13,9 +13,16 @@ create table if not exists public.attendance_reminder_preferences (
 alter table public.attendance_reminder_preferences enable row level security;
 revoke all on public.attendance_reminder_preferences from public, anon;
 grant select, insert, update on public.attendance_reminder_preferences to authenticated;
-create policy attendance_reminder_preferences_own on public.attendance_reminder_preferences
-  for all to authenticated using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+do $$ begin
+  if not exists (
+    select 1 from pg_policies where schemaname = 'public'
+      and tablename = 'attendance_reminder_preferences' and policyname = 'attendance_reminder_preferences_own'
+  ) then
+    create policy attendance_reminder_preferences_own on public.attendance_reminder_preferences
+      for all to authenticated using ((select auth.uid()) = user_id)
+      with check ((select auth.uid()) = user_id);
+  end if;
+end $$;
 
 create unique index if not exists attendance_reminder_notice_once
   on public.app_notifications(user_id, (payload->>'attendance_date'), (payload->>'session'))
