@@ -9,6 +9,8 @@ import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import Ledger from './components/Ledger';
 import Settings from './components/Settings';
+import About from './components/About';
+import { useAppearance } from './desktop/appearance';
 import MonthlyReports from './components/MonthlyReports';
 import MonthlyCollections from './components/MonthlyCollections';
 import PartiesList from './components/PartiesList';
@@ -56,6 +58,7 @@ const isMobileDevice = () => {
 };
 
 const App: React.FC = () => {
+  const { appearance, setAppearance } = useAppearance();
   const { ui: translateUi } = useUiLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
@@ -82,7 +85,7 @@ const App: React.FC = () => {
   }, [hasPaidAccess]);
 
   const selectSidebarTab=(tab:TabType)=>{
-    if(hasPaidAccess===false && tab!=='billing' && tab!=='support' && tab!=='settings') { setActiveTab('billing'); return; }
+    if(hasPaidAccess===false && tab!=='billing' && tab!=='support' && tab!=='settings' && tab!=='about') { setActiveTab('billing'); return; }
     if(tab==='workers') setAttendanceRequest(null);
     if(tab!==activeTab) previousTabs.current=[...previousTabs.current,activeTab].slice(-20);
     setActiveTab(tab);
@@ -343,9 +346,7 @@ const App: React.FC = () => {
   }, [isDarkMode]);
 
   const handleLogin = async (e: string, p: string) => {
-    const res = await dbService.login(e, p);
-    if (res.success) setIsLocked(false);
-    return res;
+    return await dbService.login(e, p);
   };
 
   const handleSignup = async (e: string, p: string, b: string) => {
@@ -502,6 +503,12 @@ const App: React.FC = () => {
     return (
       <Auth 
         onLogin={handleLogin} 
+        onVerifyLoginCode={async (email, code) => {
+          const result = await dbService.verifyLoginCode(email, code);
+          if (result.success) setIsLocked(false);
+          return result;
+        }}
+        onResendLoginCode={dbService.sendLoginCode}
         onSignup={handleSignup} 
         onVerifySignupCode={handleVerifySignupCode}
         onResendSignupCode={handleResendSignupCode}
@@ -542,7 +549,7 @@ const App: React.FC = () => {
     <div className="app-shell flex h-[100dvh] min-h-[100svh] w-full max-w-full overflow-hidden">
       <AndroidUpdateBanner />
       <Sidebar 
-        activeTab={hasPaidAccess===false && activeTab!=='support' && activeTab!=='settings'?'billing':activeTab} 
+        activeTab={hasPaidAccess===false && activeTab!=='support' && activeTab!=='settings' && activeTab!=='about'?'billing':activeTab}
         setActiveTab={selectSidebarTab}
         subscriptionLocked={hasPaidAccess===false} 
         parties={parties}
@@ -573,12 +580,13 @@ const App: React.FC = () => {
         }} />}
 
         {hasPaidAccess===false ? (
-          activeTab==='support' ? <SupportCenter userId={user.id} email={user.email}/> : activeTab==='settings' ? <Settings user={user} onUpdateProfile={handleUpdateProfile} onAppLockUpdated={setAppLockUpdatedAt} accountAccess={trialStatus} onViewPlans={()=>selectSidebarTab('billing')}/> : <SubscriptionBilling customerEmail={user.email} onAccessRefresh={refreshSubscriptionAccess} />
+          activeTab==='support' ? <SupportCenter userId={user.id} email={user.email}/> : activeTab==='about' ? <About/> : activeTab==='settings' ? <Settings user={user} onUpdateProfile={handleUpdateProfile} onAppLockUpdated={setAppLockUpdatedAt} accountAccess={trialStatus} onViewPlans={()=>selectSidebarTab('billing')} appearance={appearance} onAppearanceChange={setAppearance} dark={isDarkMode} onDarkChange={setIsDarkMode}/> : <SubscriptionBilling customerEmail={user.email} onAccessRefresh={refreshSubscriptionAccess} />
         ) : <>
         {activeTab === 'account_tools' && <React.Suspense fallback={<p role="status">{translateUi("Loading account controls…")}</p>}><AccountTools user={user} parties={parties} transactions={transactions} onRefresh={refreshData} onRestoreParty={async(id)=>{await dbService.updateParty(id,{is_deleted:false});await refreshData();}}/></React.Suspense>}
         {activeTab === 'workers' && <WorkerAttendance userId={user.id} companyName={user.business_name} requestedAttendance={attendanceRequest} />}
         {activeTab === 'billing' && <SubscriptionBilling customerEmail={user.email} onAccessRefresh={refreshSubscriptionAccess} />}
         {activeTab === 'support' && <SupportCenter userId={user.id} email={user.email}/>}
+        {activeTab === 'about' && <About/>}
         {activeTab === 'dashboard' && <Dashboard stats={stats} user={user} parties={parties} transactions={transactions} setActiveTab={setActiveTab} setSelectedParty={setSelectedParty} />}
         {activeTab === 'parties' && <PartiesList parties={parties} transactions={transactions} setActiveTab={setActiveTab} setSelectedParty={setSelectedParty} onAddParty={handleAddParty} />}
         {activeTab === 'ledger' && (
@@ -600,6 +608,10 @@ const App: React.FC = () => {
         {activeTab === 'monthly_collections' && <MonthlyCollections setActiveTab={setActiveTab} transactions={transactions} parties={parties} />}
         {activeTab === 'settings' && (
           <Settings 
+            appearance={appearance}
+            onAppearanceChange={setAppearance}
+            dark={isDarkMode}
+            onDarkChange={setIsDarkMode}
             user={user}
             onUpdateProfile={handleUpdateProfile}
             onAppLockUpdated={setAppLockUpdatedAt}

@@ -1,7 +1,7 @@
 import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 
 import React, { useState } from 'react';
-import { Landmark, FileText, Package, ShoppingCart, Receipt, Search, Users, CreditCard, Sun, Moon, LogOut, Menu, X, MoreVertical, Edit2, Trash2, Settings, Plus, RotateCcw, Headset } from 'lucide-react';
+import { Landmark, FileText, Package, ShoppingCart, Receipt, Search, Users, CreditCard, Sun, Moon, LogOut, Menu, X, MoreVertical, Edit2, Trash2, Settings, Plus, RotateCcw, Headset, Info } from 'lucide-react';
 import { Party, TabType } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -111,11 +111,12 @@ const Sidebar: React.FC<SidebarProps> = ({
               { id: 'billing', label: ui('Subscription & Billing'), icon: <CreditCard className="w-5 h-5" /> },
               { id: 'support', label: ui('Help & Support'), icon: <Headset className="w-5 h-5" /> },
               { id: 'settings', label: t('settings'), icon: <Settings className="w-5 h-5" /> },
-            ].filter((item) => !subscriptionLocked || item.id === 'billing' || item.id === 'support' || item.id === 'settings').map((item) => (
+              { id: 'about', label: language === 'bn' ? 'অ্যাপ সম্পর্কে' : 'About', icon: <Info className="w-5 h-5" /> },
+            ].filter((item) => !subscriptionLocked || item.id === 'billing' || item.id === 'support' || item.id === 'settings' || item.id === 'about').map((item) => (
               <button
                 key={item.id}
                 onClick={() => { setActiveTab(item.id as TabType); setIsOpen(false); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
                   activeTab === item.id 
                   ? 'bg-primary-600 text-white shadow-lg shadow-primary-500/20' 
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
