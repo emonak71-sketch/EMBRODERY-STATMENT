@@ -97,7 +97,7 @@ const Ledger: React.FC<LedgerProps> = ({
     const val = Number(amount);
     const storedDate = dateForStorage(date);
     if (!storedDate || !Number.isFinite(val) || val <= 0) {
-      setEntryError('Enter a date and a positive amount.');
+      setEntryError(translateUi('Enter a date and a positive amount.'));
       return;
     }
     const isWork = entryType === 'work';
@@ -109,13 +109,13 @@ const Ledger: React.FC<LedgerProps> = ({
         return;
       }
       if (!/^\d+$/.test(memo)) {
-        setEntryError('Enter a numeric memo number.');
+        setEntryError(translateUi('Enter a numeric memo number.'));
         return;
       }
     }
     const bankName = bank === 'Other' ? otherBank.trim() : bank;
     if (!isWork && method === 'Bank' && !bankName) {
-      setEntryError('Select a bank or enter its name.');
+        setEntryError(translateUi('Select a bank or enter its name.'));
       return;
     }
     saving.current = true;
@@ -180,12 +180,12 @@ const Ledger: React.FC<LedgerProps> = ({
     if (editingTxId !== tx.id) return;
     const storedDate = dateForStorage(editDate);
     if (!storedDate) {
-      window.alert('Enter a valid date as DD/MM/YYYY.');
+      window.alert(translateUi('Enter a valid date as DD/MM/YYYY.'));
       return;
     }
     const newAmount = Number(editAmount);
     if (!Number.isFinite(newAmount) || newAmount <= 0) {
-      window.alert('Enter a positive amount.');
+      window.alert(translateUi('Enter a positive amount.'));
       return;
     }
     const updates: Partial<Transaction> = {
@@ -196,7 +196,7 @@ const Ledger: React.FC<LedgerProps> = ({
     if (tx.credit > 0) {
       const memo = editBillNo.trim();
       if (!/^\d+$/.test(memo)) {
-        window.alert('Enter a numeric memo number.');
+        window.alert(translateUi('Enter a numeric memo number.'));
         return;
       }
       const duplicate = duplicateMemo(allTransactions.filter(other => other.id !== tx.id), memo);
@@ -208,7 +208,7 @@ const Ledger: React.FC<LedgerProps> = ({
       updates.bill_no = BigInt(memo).toString();
     }
     if (Number(tx.payment) && storedDate !== tx.date.slice(0, 10) && duplicatePayment(allTransactions, tx.party_id, storedDate, tx.id) &&
-      !window.confirm('A payment already exists for this party on this date. Save the date change?')) return;
+      !window.confirm(translateUi('A payment already exists for this party on this date. Save the date change?'))) return;
     try {
       await onEditTransaction(tx.id, updates);
     } catch (err) {
@@ -473,7 +473,7 @@ const Ledger: React.FC<LedgerProps> = ({
             <div className="no-print flex flex-wrap items-center gap-2">
               {(['All', 'Payment', 'Credit'] as const).map(option => (
                 <button type="button" key={option} aria-pressed={view === option} onClick={() => setView(option)}
-                  className={`rounded-lg px-3 py-2 text-sm ${view === option ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{option}</button>
+                  className={`rounded-lg px-3 py-2 text-sm ${view === option ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{translateUi(option)}</button>
               ))}
               <input type="search" aria-label={translateUi("Search transactions")} placeholder={translateUi("Date, memo or party")} value={query}
                 onChange={event => setQuery(event.target.value)} className="rounded-lg border bg-transparent px-3 py-2 text-sm" />
@@ -651,7 +651,7 @@ const Ledger: React.FC<LedgerProps> = ({
                         try { saved = localStorage.getItem(walletKey(option)) || ''; } catch { /* Storage may be unavailable. */ }
                       }
                       setWallet(saved);
-                    }}>{option}</button>)}
+                    }}>{translateUi(option)}</button>)}
                 </div>
                 {method === 'Bank' && <>
                   <select required aria-label={translateUi("Bank")} value={bank} onChange={event => setBank(event.target.value)} className="w-full rounded-lg border bg-transparent p-2">

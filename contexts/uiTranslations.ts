@@ -1,5 +1,14 @@
 // Interface labels only. Business names, notes and other account data are never translated.
 export const uiTranslations: Record<string, string> = {
+  'All':'সব', 'Payment':'পেমেন্ট', 'Credit':'কাজ (ক্রেডিট)', 'Cash':'নগদ',
+  'Enter a date and a positive amount.':'তারিখ ও শূন্যের বেশি টাকার পরিমাণ দিন।',
+  'Enter a numeric memo number.':'সংখ্যায় মেমো নম্বর দিন।',
+  'Select a bank or enter its name.':'ব্যাংক বাছুন বা নাম লিখুন।',
+  'Enter a valid date as DD/MM/YYYY.':'দিন/মাস/বছর আকারে সঠিক তারিখ দিন।',
+  'Enter a positive amount.':'শূন্যের বেশি টাকার পরিমাণ দিন।',
+  'A payment already exists for this party on this date. Save the date change?':'এই তারিখে পার্টির পেমেন্ট আছে। তারিখ পরিবর্তন সেভ করবেন?',
+  'Could not save the transaction.':'লেনদেন সেভ করা যায়নি।',
+  'Could not update the transaction.':'লেনদেন আপডেট করা যায়নি।',
   'Android update available':'Android আপডেট পাওয়া গেছে',
   'After download, open the APK from Downloads and confirm installation. Your existing app data is retained when the same signing key is used.':'ডাউনলোডের পর Downloads থেকে APK খুলে ইনস্টল করুন। একই সাইনিং কী ব্যবহার করলে আগের অ্যাপের তথ্য থাকবে।',
   'Dismiss update notice':'আপডেট নোটিশ বন্ধ করুন', 'Android update check failed. It will retry automatically.':'আপডেট যাচাই হয়নি। স্বয়ংক্রিয়ভাবে আবার চেষ্টা হবে।',
