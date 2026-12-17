@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/macos-customer-release.yml'
+      - 'package.json'
 
 permissions:
   contents: write
@@ -17,9 +18,8 @@ concurrency:
 jobs:
   build-customer:
     runs-on: macos-14
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
-      RELEASE_TAG: v1.0.14
       EMBROIDERY_UPDATE_PUBLIC_KEY: ${{ vars.EMBROIDERY_UPDATE_PUBLIC_KEY }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -27,6 +27,13 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Set release version
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v$VERSION" >> "$GITHUB_ENV"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -101,8 +108,8 @@ jobs:
             hdiutil verify "$file"
             shasum -a 256 "$file"
           done
-          INTEL_NAME="Embroidery.Statement_1.0.14_macOS_x64.dmg"
-          ARM_NAME="Embroidery.Statement_1.0.14_macOS_arm64.dmg"
+          INTEL_NAME="Embroidery.Statement_${APP_VERSION}_macOS_x64.dmg"
+          ARM_NAME="Embroidery.Statement_${APP_VERSION}_macOS_arm64.dmg"
           cp "$INTEL_DMG" "$INTEL_NAME"
           cp "$INTEL_DMG.sig" "$INTEL_NAME.sig"
           cp "$ARM_DMG" "$ARM_NAME"
@@ -122,8 +129,8 @@ jobs:
           const intel = process.env.INTEL_NAME;
           const arm = process.env.ARM_NAME;
           const manifest = {
-            version: '1.0.14',
-            notes: 'Embroidery Statement 1.0.14 — Customer macOS app for Intel and Apple Silicon.',
+            version: process.env.APP_VERSION,
+            notes: 'Embroidery Statement ' + process.env.APP_VERSION + ' — Customer macOS app for Intel and Apple Silicon.',
             pub_date: new Date().toISOString(),
             platforms: {
               'darwin-x86_64': {
@@ -139,10 +146,14 @@ jobs:
           fs.writeFileSync('latest-customer-macos.json', JSON.stringify(manifest, null, 2));
           NODE
 
-      - name: Publish Customer macOS DMGs to v1.0.14
+      - name: Publish Customer macOS DMGs to the current release
         shell: bash
         run: |
           set -euo pipefail
+          for attempt in $(seq 1 90); do
+            if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then break; fi
+            sleep 60
+          done
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
           gh release upload "$RELEASE_TAG" "$INTEL_NAME" "$INTEL_NAME.sig" "$ARM_NAME" "$ARM_NAME.sig" latest-customer-macos.json --repo "$GITHUB_REPOSITORY" --clobber
 

@@ -7,7 +7,10 @@ const path = new URL('../components/DownloadPortal.tsx', import.meta.url);
 const source = fs.readFileSync(path, 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } }).outputText;
 const exports = {};
-vm.runInNewContext(compiled, { exports, require: createRequire(path) });
+const requireFromPortal = createRequire(path);
+vm.runInNewContext(compiled, { exports, require: name =>
+  name === '../contexts/LanguageContext' ? { useLanguage: () => ({ ui: label => label }) } : requireFromPortal(name)
+});
 const cases = [
  ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Win32', 0, 'windows'],
  ['Mozilla/5.0 (Windows NT 10.0; WOW64; rv:120.0)', 'Win32', 0, 'windows'],

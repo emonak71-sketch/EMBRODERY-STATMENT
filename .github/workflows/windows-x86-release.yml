@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/windows-x86-release.yml'
+      - 'package.json'
   workflow_dispatch:
 
 permissions:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   publish-x86:
     runs-on: windows-2022
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       EMBROIDERY_UPDATE_PUBLIC_KEY: ${{ vars.EMBROIDERY_UPDATE_PUBLIC_KEY }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -84,12 +85,17 @@ jobs:
           "INSTALLER_PATH=$($installer.FullName)" >> $env:GITHUB_ENV
           "INSTALLER_NAME=$($installer.Name)" >> $env:GITHUB_ENV
           "SIGNATURE_PATH=$sig" >> $env:GITHUB_ENV
-      - name: Upload x86 installer to existing v1.0.14 release
+      - name: Upload x86 installer to the current release
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content 'package.json' -Raw | ConvertFrom-Json).version
           $tag = "v$version"
+          for ($attempt = 0; $attempt -lt 90; $attempt++) {
+            gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 60
+          }
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -ne 0) { throw "Release $tag does not exist." }
           gh release upload $tag "$env:INSTALLER_PATH" "$env:SIGNATURE_PATH" --repo $env:GITHUB_REPOSITORY --clobber
