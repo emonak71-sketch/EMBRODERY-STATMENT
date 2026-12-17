@@ -157,6 +157,25 @@ export const dbService = {
     } catch (err) { return { parties: [], transactions: [], products: [], expenses: [], sales: [] }; }
   },
 
+  getStatementExportData: async () => {
+    const {data:{session},error:sessionError}=await supabase.auth.getSession();
+    if(sessionError||!session?.user?.id)throw new Error('Sign in again to export statements.');
+    const uid=session.user.id;
+    const readPages=async(table:'Parties'|'Transactions')=>{
+      const rows:any[]=[];
+      for(let offset=0;;){
+        const {data,error}=await supabase.from(table).select('*').eq('user_id',uid)
+          .order('id',{ascending:true}).range(offset,offset+499);
+        if(error)throw error;
+        if(!data?.length)break;
+        rows.push(...data);offset+=data.length;
+      }
+      return rows;
+    };
+    const [parties,transactions]=await Promise.all([readPages('Parties'),readPages('Transactions')]);
+    return {parties:parties as Party[],transactions:transactions as Transaction[]};
+  },
+
   addParty: async (party: Omit<Party, 'id' | 'created_at'>) => {
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;

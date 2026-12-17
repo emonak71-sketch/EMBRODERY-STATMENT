@@ -12,6 +12,8 @@ import type { TransactionSaveResult, TransactionView } from '../services/transac
 import { dhakaDate } from '../desktop/accountingCore';
 import { QRCodeSVG } from 'qrcode.react';
 import StatementShareControls, { statementUrl } from './StatementShareControls';
+import StatementExportDialog from './StatementExportDialog';
+import { dbService } from '../services/supabaseService';
 
 const walletMethods = ['bKash', 'Nagad', 'Rocket', 'Upay'];
 const paymentMethods = ['Cash', ...walletMethods, 'Bank'];
@@ -55,7 +57,7 @@ const Ledger: React.FC<LedgerProps> = ({
   onAddTransaction, onEditTransaction, onDeleteTransaction, onSendSMS, setActiveTab
 }) => {
   const { ui: translateUi } = useUiLanguage();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [date, setDate] = useState(() => dateForInput(dhakaDate()));
   const [billNo, setBillNo] = useState('');
   const [amount, setAmount] = useState<string>('');
@@ -78,6 +80,7 @@ const Ledger: React.FC<LedgerProps> = ({
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [showStatementExport, setShowStatementExport] = useState(false);
   const [isSendingSMS, setIsSendingSMS] = useState(false);
   const [showDownloadSuccess, setShowDownloadSuccess] = useState(false);
   const [downloadNotice, setDownloadNotice] = useState('Statement downloaded successfully');
@@ -465,7 +468,7 @@ const Ledger: React.FC<LedgerProps> = ({
                   CSV
                 </button>
                 <button 
-                  onClick={handleDownloadHD} 
+                  onClick={()=>setShowStatementExport(true)} 
                   disabled={isDownloading}
                   className="flex items-center gap-2 bg-slate-900 dark:bg-primary-600 text-white px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg active:scale-95 disabled:opacity-50 transition-all"
                 >
@@ -611,6 +614,13 @@ const Ledger: React.FC<LedgerProps> = ({
         )}
       </div>
 
+      {showStatementExport&&selectedParty&&createPortal(
+        <StatementExportDialog party={selectedParty} parties={parties} transactions={allTransactions}
+          business={user?.business_name||'Business'} bn={language==='bn'}
+          loadData={dbService.getStatementExportData}
+          shareUrl={statementShare?.partyId===selectedParty.id?statementUrl(statementShare.token):undefined}
+          onClose={()=>setShowStatementExport(false)} onImage={()=>void handleDownloadHD()}/>,document.body
+      )}
       {showDownloadSuccess && (
         <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] bg-slate-900 text-white px-8 py-4 rounded-full shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-6">
           <CheckCircle2 className="w-5 h-5 text-emerald-500" />
