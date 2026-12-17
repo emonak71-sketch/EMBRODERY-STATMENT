@@ -223,7 +223,15 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
   ? {name:'Monthly',duration:'30 days',days:30,amount:99}
   : {name:'Annual',duration:'365 days',days:365,amount:999};
  const whatsappPaymentLink=(method:'bKash'|'Nagad')=>{
-  const message=[
+  const message=language==='bn'?[
+   'আসসালামু আলাইকুম, আমি এমব্রয়ডারি স্টেটমেন্টের সাবস্ক্রিপশন পেমেন্ট পাঠিয়েছি।',
+   'জিমেইল: '+(customerEmail||''),
+   'প্যাকেজ: '+translateUi(selectedCustomerPlan.name),
+   'মেয়াদ: '+translateUi(selectedCustomerPlan.duration),
+   'টাকা: '+selectedCustomerPlan.amount.toLocaleString('bn-BD'),
+   'পেমেন্ট পদ্ধতি: '+translateUi(method==='bKash'?'bKash Personal':'Nagad Personal'),
+   'লেনদেন নম্বর: '
+  ].join('\n'):[
    'Assalamu Alaikum, I sent my Embroidery Statement subscription payment.',
    'Gmail: '+(customerEmail||''),
    'Plan: '+selectedCustomerPlan.name,
