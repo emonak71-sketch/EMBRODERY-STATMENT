@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarClock, Check, ChevronDown, Copy, MessageCircle, Smartphone, Upload } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, Copy, MessageCircle, Smartphone } from 'lucide-react';
 
 export const subscriptionPrices = [99,179,259,349,429,509,589,669,749,839,919,999] as const;
 export const subscriptionDays = [30,60,90,120,150,180,210,240,270,300,330,365] as const;
@@ -42,6 +42,12 @@ export default function SubscriptionCheckout({language,email}:{language:'bn'|'en
   const [copied,setCopied]=useState('');
   const [error,setError]=useState('');
   const [file,setFile]=useState<File|null>(null);
+  const [preview,setPreview]=useState('');
+  useEffect(()=>{
+    if(!file){setPreview('');return;}
+    const url=URL.createObjectURL(file);setPreview(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[file]);
   const amount=subscriptionPrices[months-1];
   const wallet=method===null?null:wallets[method];
   const message=wallet?subscriptionMessage(bn,email,months,amount,wallet.name):'';
@@ -57,15 +63,40 @@ export default function SubscriptionCheckout({language,email}:{language:'bn'|'en
       setCopied(value);setError('');
     } catch { setError(label('Could not copy. Select and copy the value manually.','কপি করা যায়নি। লেখাটি বেছে কপি করুন।')); }
   }
+  function selectReceipt(selected:File|null) {
+    setError('');setFile(null);
+    if(!selected)return;
+    if(!['image/png','image/jpeg','image/webp'].includes(selected.type)||selected.size>10*1024*1024){
+      setError(label('Choose a PNG, JPEG or WebP screenshot up to 10 MB.','১০ এমবির মধ্যে PNG, JPEG বা WebP স্ক্রিনশট বাছুন।'));return;
+    }
+    setFile(selected);
+  }
   async function shareScreenshot() {
-    if(!file) return;
+    if(!file||!email||!wallet)return;
     try {
-      if(!navigator.canShare?.({files:[file]}) || !navigator.share) {
-        setError(label('Open WhatsApp below and attach the screenshot manually.','নিচের হোয়াটসঅ্যাপে গিয়ে স্ক্রিনশট সংযুক্ত করুন।'));return;
+      if(navigator.canShare?.({files:[file]}) && navigator.share) {
+        await navigator.share({files:[file],text:message});
+        return;
       }
-      await navigator.share({files:[file],text:message});
+      // WhatsApp links cannot attach files. Copy a PNG where supported so the
+      // customer can paste it into the prefilled conversation.
+      window.open(whatsapp,'_blank','noopener,noreferrer');
+      try {
+        if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw new Error();
+        const bitmap=await createImageBitmap(file);
+        const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+        const context=canvas.getContext('2d');if(!context)throw new Error();
+        context.drawImage(bitmap,0,0);bitmap.close();
+        const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error()),'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+        setError(label('Screenshot copied. Paste it into WhatsApp before sending.','স্ক্রিনশট কপি হয়েছে। পাঠানোর আগে WhatsApp-এ পেস্ট করুন।'));
+      }catch{
+        setError(label('Attach the selected screenshot in WhatsApp before sending.','পাঠানোর আগে WhatsApp-এ স্ক্রিনশট যুক্ত করুন।'));
+      }
     } catch(e) {
-      if(!(e instanceof Error && e.name==='AbortError')) setError(label('Please attach the screenshot in WhatsApp.','হোয়াটসঅ্যাপে স্ক্রিনশট সংযুক্ত করুন।'));
+      if(!(e instanceof Error && e.name==='AbortError')) {
+        setError(label('Sharing is unavailable. Use the direct WhatsApp link and attach the screenshot.','শেয়ার করা যায়নি। সরাসরি হোয়াটসঅ্যাপ খুলে স্ক্রিনশট যুক্ত করুন।'));
+      }
     }
   }
   const android=typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent);
@@ -101,12 +132,13 @@ export default function SubscriptionCheckout({language,email}:{language:'bn'|'en
       {ios&&<a className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-3 py-2 text-sm font-bold text-white" href={wallet.appStore} target="_blank" rel="noopener noreferrer"><Smartphone size={16}/>{label('Open App Store','অ্যাপ স্টোর খুলুন')}</a>}
       <p className="rounded-lg bg-amber-100 p-3 text-xs font-bold leading-5 text-amber-950">{label('You must take a screenshot after payment.','পেমেন্ট করার পর অবশ্যই একটি স্ক্রিনশট নিতে হবে।')}</p>
       <p className="text-xs leading-5">{label('Open the wallet app, choose Send Money and enter the number and amount. Return here after payment.','ওয়ালেট অ্যাপ খুলে সেন্ড মানি বাছুন। নম্বর ও টাকা লিখুন। পেমেন্ট শেষে এখানে ফিরে আসুন।')}</p>
-      <label className="block text-xs font-bold">{label('Select receipt screenshot (optional)','রসিদের স্ক্রিনশট বাছুন (ঐচ্ছিক)')}
-        <input type="file" accept="image/*" className="mt-2 block w-full text-xs" onChange={e=>{setFile(e.target.files?.[0]??null);setError('');}}/>
+      <label className="block text-xs font-bold">{label('Select payment screenshot (required)','পেমেন্টের স্ক্রিনশট বাছুন (আবশ্যক)')}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={e=>selectReceipt(e.target.files?.[0]??null)}/>
       </label>
-      {file&&<button type="button" onClick={()=>void shareScreenshot()} className="inline-flex items-center gap-2 rounded-lg border border-slate-400 px-3 py-2 text-xs font-bold"><Upload size={15}/>{label('Share screenshot and message','স্ক্রিনশট ও বার্তা শেয়ার করুন')}</button>}
-      {email&&<a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white"><MessageCircle size={17}/>{label('Send confirmation to owner on WhatsApp','মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন')}</a>}
-      <p className="text-xs">{label('WhatsApp opens with your Gmail, duration and amount. Attach the screenshot before pressing Send. The owner activates access after verification. Never share your PIN or OTP.','হোয়াটসঅ্যাপে জিমেইল, মেয়াদ ও টাকা লেখা থাকবে। পাঠানোর আগে স্ক্রিনশট যুক্ত করুন। মালিক যাচাই করে অ্যাক্সেস চালু করবেন। পিন বা ওটিপি শেয়ার করবেন না।')}</p>
+      {preview&&<img src={preview} alt={label('Selected payment screenshot','বাছাই করা পেমেন্ট স্ক্রিনশট')} className="max-h-48 max-w-full rounded-lg object-contain"/>}
+      <button type="button" disabled={!file||!email} onClick={()=>void shareScreenshot()} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"><MessageCircle size={17}/>{label('Send confirmation to owner on WhatsApp','মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন')}</button>
+      {file&&email&&<a href={whatsapp} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-sky-700 underline dark:text-sky-300">{label('Open owner’s WhatsApp directly','মালিকের হোয়াটসঅ্যাপ সরাসরি খুলুন')}</a>}
+      <p className="text-xs">{label('Your Gmail, duration and amount are filled in. If the share sheet opens, choose WhatsApp and the owner’s number. If WhatsApp opens directly, attach the screenshot before sending. Never share your PIN or OTP.','জিমেইল, মেয়াদ ও টাকা বার্তায় বসবে। শেয়ার তালিকা খুললে WhatsApp ও মালিকের নম্বর বাছুন। সরাসরি WhatsApp খুললে পাঠানোর আগে স্ক্রিনশট যুক্ত করুন। পিন বা ওটিপি দেবেন না।')}</p>
     </div>}
     </>}
     </>}

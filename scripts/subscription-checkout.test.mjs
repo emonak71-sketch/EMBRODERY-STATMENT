@@ -16,6 +16,11 @@ let browser;
 try{
   browser=await chromium.launch(existsSync(chrome)?{executablePath:chrome,headless:true}:{headless:true});
   const page=await browser.newPage({viewport:{width:390,height:844}});
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=','base64');
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+    Object.defineProperty(navigator,'share',{value:async(data)=>{window.__shared=data;}});
+  });
   const base='http://127.0.0.1:'+server.httpServer.address().port;
   await page.goto(base+'/__checkout_test');
   await page.getByRole('button',{name:'Subscription',exact:true}).click();
@@ -24,18 +29,27 @@ try{
   for(let i=0;i<prices.length;i++){
     await page.getByRole('button',{name:new RegExp('^'+(i+1)+' month')}).click();
     await page.getByRole('button',{name:'Nagad'}).click();
-    const link=await page.getByRole('link',{name:'Send confirmation to owner on WhatsApp'}).getAttribute('href');
+    const send=page.getByRole('button',{name:'Send confirmation to owner on WhatsApp'});
+    assert.equal(await send.isEnabled(),false);
+    await page.locator('input[type=file]').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:png});
+    assert.equal(await send.isEnabled(),true);
+    const link=await page.getByRole('link',{name:'Open owner’s WhatsApp directly'}).getAttribute('href');
     const url=new URL(link);
     assert.equal(url.pathname,'/8801650206700');
     assert.match(url.searchParams.get('text'),new RegExp('Amount: BDT '+prices[i]+'\\n'));
     assert.match(url.searchParams.get('text'),/Gmail: test@example.com/);
     assert.match(url.searchParams.get('text'),/Method: Nagad/);
   }
+  await page.getByRole('button',{name:'Send confirmation to owner on WhatsApp'}).click();
+  assert.equal(await page.evaluate(()=>window.__shared.files[0].name),'receipt.png');
+  assert.match(await page.evaluate(()=>window.__shared.text),/Gmail: test@example.com/);
   await page.evaluate(()=>sessionStorage.clear());
   await page.goto(base+'/__checkout_test?bn');
   await page.getByRole('button',{name:'সাবস্ক্রিপশন',exact:true}).click();
   await page.getByRole('button',{name:/^১ মাস/}).click();
   await page.getByRole('button',{name:'bKash'}).click();
-  assert.match(await page.getByRole('link',{name:'মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন'}).getAttribute('href'),/wa\.me/);
+  assert.equal(await page.getByRole('button',{name:'মালিককে হোয়াটসঅ্যাপে নিশ্চিত করুন'}).isEnabled(),false);
+  await page.locator('input[type=file]').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:png});
+  assert.match(await page.getByRole('link',{name:'মালিকের হোয়াটসঅ্যাপ সরাসরি খুলুন'}).getAttribute('href'),/wa\.me/);
   console.log('Subscription checkout: all 12 prices, wallet selection, WhatsApp details and Bangla passed.');
 }finally{await browser?.close();await server.close();}
