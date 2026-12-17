@@ -87,10 +87,10 @@ jobs:
           NODE
 
       - name: Build signed Customer macOS Intel DMG
-        run: npx --yes @tauri-apps/cli@2 build --target x86_64-apple-darwin --bundles dmg
+        run: npx --yes @tauri-apps/cli@2 build --target x86_64-apple-darwin
 
       - name: Build signed Customer macOS Apple Silicon DMG
-        run: npx --yes @tauri-apps/cli@2 build --target aarch64-apple-darwin --bundles dmg
+        run: npx --yes @tauri-apps/cli@2 build --target aarch64-apple-darwin
 
       - name: Verify both DMG installers and signed updater archives
         id: assets
