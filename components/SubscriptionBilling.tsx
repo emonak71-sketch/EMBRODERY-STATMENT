@@ -70,6 +70,11 @@ type AccessGrant = {
   created_at:string;
   granted_by_email:string|null;
 };
+type SubscriptionPaymentHistory = {
+  grant_id:string; granted_days:number; payment_date:string|null;
+  payment_amount_bdt:number|null; payment_method:string|null; payment_reference:string|null;
+  starts_at:string; ends_at:string; revoked_at:string|null; created_at:string;
+};
 
 const money=(n:number)=>new Intl.NumberFormat('en-BD',{style:'currency',currency:'BDT',maximumFractionDigits:2}).format(Number(n)||0);
 const dateLabel=(value?:string|null)=>value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'—';
@@ -79,6 +84,8 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
   const { ui: translateUi, language } = useUiLanguage();
   const [subscription,setSubscription]=useState<Subscription|null>(null);
  const [transactions,setTransactions]=useState<BillingTransaction[]>([]);
+ const [recordedPayments,setRecordedPayments]=useState<SubscriptionPaymentHistory[]>([]);
+ const [historyError,setHistoryError]=useState(false);
  const [accessStatus,setAccessStatus]=useState<AccessStatus>(null);
  const [isAdmin,setIsAdmin]=useState(false);
  const [loading,setLoading]=useState(true);
@@ -107,15 +114,19 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
  const load=useCallback(async()=>{
   setLoading(true);setError('');
   try{
-   const [s,t,access,admin]=await Promise.all([
+   setHistoryError(false);
+   const [s,t,access,admin,recorded]=await Promise.all([
     dbService.getMySubscription(),
     dbService.getMyBillingTransactions(),
     dbService.getMyTrialStatus(),
-    ownerMode ? dbService.isBillingAdmin() : Promise.resolve(false)
+    ownerMode ? dbService.isBillingAdmin() : Promise.resolve(false),
+    ownerMode ? Promise.resolve([]) : dbService.getMySubscriptionPaymentHistory().catch(()=>null)
    ]);
    if(ownerMode&&!admin)throw new Error('Owner access required. Sign in with the authorised Owner account.');
    setSubscription(s as Subscription|null);
    setTransactions(t as BillingTransaction[]);
+   setRecordedPayments((recorded||[]) as SubscriptionPaymentHistory[]);
+   setHistoryError(recorded===null);
    setIsAdmin(Boolean(ownerMode&&admin));
    setAccessStatus(access as AccessStatus);
    await onAccessRefresh?.();
@@ -331,8 +342,23 @@ const SubscriptionBilling:React.FC<{ownerMode?:boolean;customerEmail?:string;onA
 
    {!isAdmin&&<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
     <div className="mb-4 flex items-center gap-2 text-sm font-black"><CreditCard size={17}/>{translateUi("Previous Subscription Payments")}</div>
+    {historyError&&<p role="alert" className="mb-3 text-sm text-rose-600">{language==='bn'?'মালিকের পেমেন্ট রেকর্ড লোড করা যায়নি। আবার লোড করুন।':'Owner-recorded payments could not be loaded. Please refresh.'}</p>}
+    {recordedPayments.length>0&&<div className="mb-5 space-y-2">
+     <h3 className="text-xs font-black">{language==='bn'?'মালিকের যাচাই করা পেমেন্ট':'Owner-recorded subscription payments'}</h3>
+     {recordedPayments.map(row=><div key={row.grant_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+      <div><strong>{shortDate(row.payment_date||row.created_at)}</strong><div className="text-xs text-slate-500">
+       {row.granted_days} {language==='bn'?'দিন':'days'} · {row.payment_method||(language==='bn'?'পদ্ধতি লেখা নেই':'Method not recorded')}
+       {row.payment_reference&&<> · {row.payment_reference}</>}
+      </div></div>
+      <div className="text-right"><strong>{row.payment_amount_bdt===null?(language==='bn'?'টাকা লেখা নেই':'Amount not recorded'):money(Number(row.payment_amount_bdt))}</strong>
+       <div className="text-xs text-slate-500">{row.revoked_at?(language==='bn'?'বাতিল':'Revoked'):new Date(row.starts_at).getTime()>Date.now()?(language==='bn'?'অপেক্ষমাণ':'Scheduled'):new Date(row.ends_at).getTime()>Date.now()?(language==='bn'?'চালু':'Active'):(language==='bn'?'মেয়াদ শেষ':'Expired')}</div>
+      </div>
+     </div>)}
+    </div>}
+    {transactions.length>0&&<><h3 className="mb-2 text-xs font-black">{language==='bn'?'অনলাইন পেমেন্ট':'Online payments'}</h3>
     <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800"><tr>{['Transaction','Plan','Date','Method','Amount','Status'].map(x=><th key={x} className="p-3">{translateUi(x)}</th>)}</tr></thead><tbody>{transactions.map(tx=><tr key={tx.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3 font-bold">{tx.transaction_no}</td><td className="p-3">{translateUi(tx.subscription_plans?.name||tx.plan_id)}</td><td className="p-3">{dateLabel(tx.paid_at||tx.created_at)}</td><td className="p-3">{tx.payment_method||tx.provider||'—'}</td><td className="p-3 font-bold">{money(tx.amount)}</td><td className="p-3 capitalize">{translateUi(tx.status.charAt(0).toUpperCase()+tx.status.slice(1))}</td></tr>)}</tbody></table></div>
-    {!transactions.length&&<p className="py-6 text-center text-sm text-slate-500">{translateUi("No previous subscription payment records.")}</p>}
+    </>}
+    {!transactions.length&&!recordedPayments.length&&!historyError&&<p className="py-6 text-center text-sm text-slate-500">{translateUi("No previous subscription payment records.")}</p>}
    </section>}
   </>}
  </div>;

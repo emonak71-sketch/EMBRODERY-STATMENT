@@ -27,7 +27,8 @@
     "test:accounting": "node desktop/accountingCore.test.mjs && node scripts/business-recovery-db.test.mjs",
     "test:updates": "node scripts/update-prompt-contract.test.mjs",
     "test:statement-sharing": "node scripts/statement-sharing-db.test.mjs && node scripts/notification-language.test.mjs",
-    "test:subscription-checkout": "node scripts/subscription-checkout.test.mjs"
+    "test:subscription-checkout": "node scripts/subscription-checkout.test.mjs",
+    "test:subscription-history": "node scripts/subscription-history-db.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.1",

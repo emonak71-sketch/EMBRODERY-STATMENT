@@ -308,6 +308,11 @@ export const dbService = {
     if (error) throw handleDbError(error, 'loading transaction history');
     return data || [];
   },
+  getMySubscriptionPaymentHistory: async () => {
+    const { data, error } = await supabase.rpc('get_my_subscription_payment_history');
+    if (error) throw handleDbError(error, 'loading owner-recorded subscription payments');
+    return data || [];
+  },
   getMyBillingInvoices: async (limit = 100) => {
     const { data: { session } } = await supabase.auth.getSession();
     const uid = session?.user?.id;
