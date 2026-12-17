@@ -14,17 +14,22 @@ export default function StatementExportDialog({party,parties,transactions,busine
   const [url,setUrl]=useState('');
   useEffect(()=>()=>{if(url)URL.revokeObjectURL(url);},[url]);
   const active=parties.filter(p=>!p.is_deleted);
-  async function prepare(all:boolean) {
+  const ios=typeof navigator!=='undefined'&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+  async function prepare(mode:'single'|'combined'|'zip') {
     setBusy(true);setError('');setFile(null);setUrl('');
     try {
       const fresh=loadData?await loadData():{parties,transactions};
       const exportParties=fresh.parties.filter(p=>!p.is_deleted).sort((a,b)=>
         (a.created_at||'').localeCompare(b.created_at||'')||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
       const exportParty=exportParties.find(p=>p.id===party.id);
-      if(!all&&!exportParty)throw new Error('Party not found');
-      const {makeStatementPdf,statementFilename}=await import('../services/statementPdf');
+      if(mode==='single'&&!exportParty)throw new Error('Party not found');
+      const {makeStatementPdf,makeCombinedStatementPdf,statementFilename}=await import('../services/statementPdf');
       let output:File;
-      if(all){
+      if(mode==='combined'){
+        const bytes=await makeCombinedStatementPdf({parties:exportParties,transactions:fresh.transactions,business,bn,
+          sharePartyId:party.id,shareUrl,onProgress:(current,total)=>setProgress(current+' / '+total)});
+        output=new File([new Uint8Array(bytes)],'All_Party_Statements_A4.pdf',{type:'application/pdf'});
+      }else if(mode==='zip'){
         const {zipSync}=await import('fflate');
         const files:Record<string,Uint8Array>={};
         for(let i=0;i<exportParties.length;i++){
@@ -46,10 +51,13 @@ export default function StatementExportDialog({party,parties,transactions,busine
   }
   async function save() {
     if(!file||!url)return;
-    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     if(ios&&navigator.canShare?.({files:[file]})&&navigator.share){
       try{await navigator.share({files:[file],title:file.name});return;}
-      catch(e){if(e instanceof Error&&e.name==='AbortError')return;}
+      catch(e){
+        if(e instanceof Error&&e.name==='AbortError')return;
+        setError(l('Sharing could not open. Use Open PDF to save to Files.','শেয়ার খোলেনি। PDF খুলে Files-এ সেভ করুন।'));
+        return;
+      }
     }
     const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
   }
@@ -58,12 +66,16 @@ export default function StatementExportDialog({party,parties,transactions,busine
       <button disabled={busy} onClick={onClose} aria-label={l('Close','বন্ধ করুন')} className="absolute right-3 top-3 rounded-lg p-2"><X size={18}/></button>
       <h2 className="pr-10 text-lg font-black">{l('Save statement','স্টেটমেন্ট সেভ করুন')}</h2>
       <p className="text-sm text-slate-500">{l('A4 portrait PDF. Transactions are numbered in date order.','A4 পিডিএফ। তারিখ অনুযায়ী লেনদেন ক্রম নম্বরে থাকবে।')}</p>
-      <button disabled={busy} onClick={()=>void prepare(false)} className="w-full rounded-xl border border-slate-400 p-3 text-left text-sm font-bold">{l('Current party','বর্তমান পার্টি')} · {party.name}</button>
-      <button disabled={busy||!active.length} onClick={()=>void prepare(true)} className="w-full rounded-xl border border-slate-400 p-3 text-left text-sm font-bold">{l('All parties · separate PDFs in ZIP','সব পার্টি · ZIP-এ আলাদা পিডিএফ')}</button>
+      <button disabled={busy} onClick={()=>void prepare('single')} className="w-full rounded-xl border border-slate-400 p-3 text-left text-sm font-bold">{l('Current party · A4 PDF','বর্তমান পার্টি · A4 PDF')} · {party.name}</button>
+      <button disabled={busy||!active.length} onClick={()=>void prepare('combined')} className="w-full rounded-xl border border-slate-400 p-3 text-left text-sm font-bold">{l('All parties · one A4 PDF','সব পার্টি · এক PDF')}</button>
+      <button disabled={busy||!active.length} onClick={()=>void prepare('zip')} className="w-full rounded-xl border border-slate-400 p-3 text-left text-sm font-bold">{l('All parties · separate PDFs in ZIP','সব পার্টি · ZIP-এ আলাদা পিডিএফ')}</button>
       <button disabled={busy} onClick={()=>{onClose();onImage();}} className="w-full rounded-xl border border-slate-300 p-3 text-left text-xs">{l('Original statement image','আগের স্টেটমেন্ট ছবি')}</button>
       {busy&&<p role="status" className="flex items-center gap-2 text-sm"><Loader2 className="animate-spin" size={16}/>{l('Preparing','তৈরি হচ্ছে')} {progress}</p>}
       {error&&<p role="alert" className="text-sm text-rose-600">{error}</p>}
-      {file&&<button onClick={()=>void save()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 p-3 text-sm font-bold text-white"><Download size={16}/>{l('Save file','ফাইল সেভ করুন')}</button>}
+      {file&&<button onClick={()=>void save()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 p-3 text-sm font-bold text-white"><Download size={16}/>{ios?l('Save / Share file','সেভ / শেয়ার করুন'):l('Save file','ফাইল সেভ করুন')}</button>}
+      {file?.type==='application/pdf'&&url&&<a href={url} target="_blank" rel="noreferrer" className="block w-full rounded-xl border border-slate-400 p-3 text-center text-sm font-bold">
+        {l('Open PDF','PDF খুলুন')}</a>}
+      {ios&&file&&<p className="text-sm text-slate-600 dark:text-slate-300">{l('On iPhone, choose Save to Files in the share menu.','iPhone-এ শেয়ার মেনু থেকে Save to Files চাপুন।')}</p>}
     </div>
   </div>;
 }

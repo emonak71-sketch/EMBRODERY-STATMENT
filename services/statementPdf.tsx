@@ -74,27 +74,62 @@ function StatementPage({party,business,bn,rows,page,totalPages,summary,shareUrl}
   </div>;
 }
 
-export async function makeStatementPdf({party,transactions,business,bn,shareUrl}:Props):Promise<Uint8Array> {
+export async function makeStatementPdf(props:Props):Promise<Uint8Array> {
+  return makeCombinedStatementPdf({
+    parties:[props.party], transactions:props.transactions, business:props.business,
+    bn:props.bn, sharePartyId:props.party.id, shareUrl:props.shareUrl
+  });
+}
+
+export async function makeCombinedStatementPdf({parties,transactions,business,bn,sharePartyId,shareUrl,onProgress}:{
+  parties:Party[]; transactions:Transaction[]; business:string; bn:boolean;
+  sharePartyId?:string; shareUrl?:string; onProgress?:(current:number,total:number)=>void;
+}):Promise<Uint8Array> {
+  if(!parties.length) throw new Error('No parties to export');
   const [{jsPDF},image]=await Promise.all([import('jspdf'),import('html-to-image')]);
-  const summary=calculateStatement(transactions.filter(t=>t.party_id===party.id));
-  const pages=statementPages([...summary.entries].reverse());
   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;pointer-events:none;';
   document.body.appendChild(host);
   const root=createRoot(host);
+  let pageCount=0;
   try{
-    for(let i=0;i<pages.length;i++){
-      flushSync(()=>root.render(<StatementPage party={party} business={business} bn={bn} rows={pages[i]} page={i+1} totalPages={pages.length} summary={summary} shareUrl={shareUrl}/>));
+    for(let partyIndex=0;partyIndex<parties.length;partyIndex++){
+      const party=parties[partyIndex];
+      onProgress?.(partyIndex+1,parties.length);
+      const summary=calculateStatement(transactions.filter(t=>t.party_id===party.id));
+      const pages=statementPages([...summary.entries].reverse());
+      for(let i=0;i<pages.length;i++){
+      flushSync(()=>root.render(<StatementPage party={party} business={business} bn={bn} rows={pages[i]} page={i+1} totalPages={pages.length} summary={summary} shareUrl={party.id===sharePartyId?shareUrl:undefined}/>));
       if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]);
       const node=host.firstElementChild as HTMLElement;
       await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
       const options={width:794,height:1123,pixelRatio:2,backgroundColor:'#ffffff',skipFonts:true,quality:0.96};
       const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-      if(ios)await image.toPng(node,options);
-      const jpeg=await image.toJpeg(node,options);
-      if(i>0)pdf.addPage('a4','portrait');
+      let jpeg:string;
+      if(ios){
+        // Safari can return an empty first render. Retry only when the page is blank,
+        // and release the canvas after each page to limit mobile memory use.
+        let result='';
+        for(let attempt=0;attempt<2;attempt++){
+          const canvas=await image.toCanvas(node,{...options,pixelRatio:1.5});
+          try{
+            const sample=document.createElement('canvas');sample.width=48;sample.height=68;
+            const ctx=sample.getContext('2d');
+            if(!ctx)throw new Error('Canvas unavailable');
+            ctx.drawImage(canvas,0,0,48,68);
+            const pixels=ctx.getImageData(0,0,48,68).data;
+            const hasContent=Array.from({length:pixels.length/4},(_,p)=>p*4)
+              .some(p=>pixels[p+3]>0&&(pixels[p]<235||pixels[p+1]<235||pixels[p+2]<235));
+            if(hasContent){result=canvas.toDataURL('image/jpeg',0.94);break;}
+          }finally{canvas.width=0;canvas.height=0;}
+        }
+        if(!result||result==='data:,')throw new Error('Could not render the statement page');
+        jpeg=result;
+      }else jpeg=await image.toJpeg(node,options);
+      if(pageCount++>0)pdf.addPage('a4','portrait');
       pdf.addImage(jpeg,'JPEG',0,0,210,297,undefined,'FAST');
+      }
     }
     return new Uint8Array(pdf.output('arraybuffer'));
   }finally{root.unmount();host.remove();}
