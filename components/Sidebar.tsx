@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 
 import React, { useState } from 'react';
 import { Landmark, FileText, Package, ShoppingCart, Receipt, Search, Users, CreditCard, Sun, Moon, LogOut, Menu, X, MoreVertical, Edit2, Trash2, Settings, Plus, RotateCcw, Headset } from 'lucide-react';
@@ -26,7 +27,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   isDarkMode, toggleDarkMode, onLogout, onAddParty, onEditParty, onDeleteParty,
   onRestoreParty, onPermanentDeleteParty, subscriptionLocked = false
 }) => {
-  const { t, language, setLanguage } = useLanguage();
+  const { ui: translateUi } = useUiLanguage();
+  const { t, ui, language, setLanguage } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -105,9 +107,9 @@ const Sidebar: React.FC<SidebarProps> = ({
               { id: 'parties', label: t('parties'), icon: <Users className="w-5 h-5" /> },
               { id: 'ledger', label: t('ledger'), icon: <FileText className="w-5 h-5" /> },
               { id: 'account_tools', label: language === 'bn' ? 'হিসাবের নিয়ন্ত্রণ' : 'Account controls', icon: <RotateCcw className="w-5 h-5" /> },
-              { id: 'workers', label: 'Workers & Payroll', icon: <Users className="w-5 h-5" /> },
-              { id: 'billing', label: 'Subscription & Billing', icon: <CreditCard className="w-5 h-5" /> },
-              { id: 'support', label: 'Help & Support', icon: <Headset className="w-5 h-5" /> },
+              { id: 'workers', label: ui('Workers & Payroll'), icon: <Users className="w-5 h-5" /> },
+              { id: 'billing', label: ui('Subscription & Billing'), icon: <CreditCard className="w-5 h-5" /> },
+              { id: 'support', label: ui('Help & Support'), icon: <Headset className="w-5 h-5" /> },
               { id: 'settings', label: t('settings'), icon: <Settings className="w-5 h-5" /> },
             ].filter((item) => !subscriptionLocked || item.id === 'billing' || item.id === 'support' || item.id === 'settings').map((item) => (
               <button
@@ -128,7 +130,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex-1 flex flex-col min-h-0 border-t border-slate-100 dark:border-slate-800 pt-6">
             <div className="flex items-center justify-between mb-4 px-2">
               <div className="flex items-center gap-2">
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Client Parties</h3>
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{translateUi("Client Parties")}</h3>
                 {deletedParties.length > 0 && (
                   <button onClick={() => setShowRecycleBin(true)} className="p-1 text-slate-400 hover:text-primary-600 transition-colors relative">
                     <Trash2 className="w-3.5 h-3.5" />
@@ -176,7 +178,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
               <input 
                 type="text" 
-                placeholder="Find party..." 
+                placeholder={translateUi("Find party...")}
                 className="w-full bg-slate-100 dark:bg-slate-800/50 border-none text-[10px] font-black p-3 pl-10 rounded-xl outline-none"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -211,14 +213,12 @@ const Sidebar: React.FC<SidebarProps> = ({
                         onClick={(e) => { e.stopPropagation(); setShowEditModal(party); setActiveMenuId(null); }} 
                         className="w-full flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg"
                       >
-                        <Edit2 className="w-3.5 h-3.5 text-primary-500" /> Edit
-                      </button>
+                        <Edit2 className="w-3.5 h-3.5 text-primary-500" />{' '}{translateUi("Edit")}{' '}</button>
                       <button 
                         onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm({ id: party.id, name: party.name }); setActiveMenuId(null); }} 
                         className="w-full flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/10 rounded-lg"
                       >
-                        <Trash2 className="w-3.5 h-3.5 text-rose-500" /> Delete
-                      </button>
+                        <Trash2 className="w-3.5 h-3.5 text-rose-500" />{' '}{translateUi("Delete")}{' '}</button>
                     </div>
                   )}
                 </div>
@@ -270,7 +270,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Trash2 className="w-5 h-5 text-primary-600" />
-                <h3 className="font-black uppercase text-xs tracking-widest">Recycle Bin</h3>
+                <h3 className="font-black uppercase text-xs tracking-widest">{translateUi("Recycle Bin")}</h3>
               </div>
               <button onClick={() => setShowRecycleBin(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
                 <X className="w-5 h-5" />
@@ -279,7 +279,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <div className="p-4 max-h-[60vh] overflow-y-auto space-y-2">
               {deletedParties.length === 0 ? (
                 <div className="py-12 text-center">
-                  <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Trash is empty</p>
+                  <p className="text-xs font-black uppercase text-slate-400 tracking-widest">{translateUi("Trash is empty")}</p>
                 </div>
               ) : (
                 deletedParties.map(p => (
@@ -289,10 +289,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                       <span className="text-[9px] font-mono text-slate-400">{p.phone}</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => onRestoreParty(p.id)} className="p-2 text-primary-600 hover:bg-white dark:hover:bg-slate-700 rounded-xl transition-all" title="Restore">
+                      <button onClick={() => onRestoreParty(p.id)} className="p-2 text-primary-600 hover:bg-white dark:hover:bg-slate-700 rounded-xl transition-all" title={translateUi("Restore")}>
                         <RotateCcw className="w-4 h-4" />
                       </button>
-                      <button onClick={() => onPermanentDeleteParty(p.id)} className="p-2 text-rose-600 hover:bg-white dark:hover:bg-slate-700 rounded-xl transition-all" title="Delete Permanently">
+                      <button onClick={() => onPermanentDeleteParty(p.id)} className="p-2 text-rose-600 hover:bg-white dark:hover:bg-slate-700 rounded-xl transition-all" title={translateUi("Delete Permanently")}>
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -311,9 +311,8 @@ const Sidebar: React.FC<SidebarProps> = ({
             <div className="inline-flex p-4 bg-rose-50 dark:bg-rose-900/20 rounded-full mb-4">
               <Trash2 className="w-7 h-7 text-rose-600" />
             </div>
-            <h4 className="text-lg font-black uppercase tracking-tight mb-2">Move to Trash?</h4>
-            <p className="text-[11px] font-bold text-slate-500 mb-8 leading-relaxed">
-              Are you sure you want to delete <span className="text-slate-900 dark:text-white">"{showDeleteConfirm.name}"</span>?
+            <h4 className="text-lg font-black uppercase tracking-tight mb-2">{translateUi("Move to Trash?")}</h4>
+            <p className="text-[11px] font-bold text-slate-500 mb-8 leading-relaxed">{translateUi("Are you sure you want to delete")}{' '}<span className="text-slate-900 dark:text-white">"{showDeleteConfirm.name}"</span>?
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => setShowDeleteConfirm(null)} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-all">{t('cancel')}</button>
@@ -335,7 +334,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">Name</label>
+                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">{translateUi("Name")}</label>
                 <input 
                   type="text" 
                   value={showEditModal.name} 
@@ -345,7 +344,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">Phone</label>
+                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-1">{translateUi("Phone")}</label>
                 <input 
                   type="tel" 
                   value={showEditModal.phone} 
@@ -356,7 +355,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-3 pt-4">
                 <button type="button" onClick={() => setShowEditModal(null)} className="py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">{t('cancel')}</button>
-                <button type="submit" className="py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-white bg-primary-600 hover:bg-primary-700 shadow-xl shadow-primary-500/20 transition-all">Update</button>
+                <button type="submit" className="py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-white bg-primary-600 hover:bg-primary-700 shadow-xl shadow-primary-500/20 transition-all">{translateUi("Update")}</button>
               </div>
             </form>
           </div>

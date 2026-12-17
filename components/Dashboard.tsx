@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useState, useMemo } from 'react';
 import { matchesTransaction } from '../services/transactionRules';
 import { Landmark, TrendingUp, TrendingDown, Package, CreditCard, Wallet, Users, ArrowLeft, ChevronRight } from 'lucide-react';
@@ -19,6 +20,7 @@ const Dashboard: React.FC<{
   setActiveTab?: (tab: TabType) => void;
   setSelectedParty?: (party: Party) => void;
 }> = ({ stats, user, parties = [], transactions = [], setActiveTab, setSelectedParty }) => {
+  const { ui: translateUi } = useUiLanguage();
   const { t } = useLanguage();
   
   const [viewMode, setViewMode] = useState<'overview' | 'outstanding' | 'collected' | 'collected_party' | 'total_work'>('overview');
@@ -248,13 +250,12 @@ const Dashboard: React.FC<{
           </button>
           <div>
             <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter uppercase leading-none">
-              {p?.name} - Payments
-            </h1>
+              {p?.name}{' '}{translateUi("- Payments")}{' '}</h1>
           </div>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            <input type="search" aria-label="Search payments" placeholder="Date, memo or party" value={paymentSearch}
+            <input type="search" aria-label={translateUi("Search payments")} placeholder={translateUi("Date, memo or party")} value={paymentSearch}
               onChange={event => setPaymentSearch(event.target.value)} className="m-4 rounded-lg border bg-transparent px-3 py-2 text-sm" />
             {visiblePayments.map((tx) => (
               <div key={tx.id} className="flex justify-between items-center p-5">
@@ -268,7 +269,7 @@ const Dashboard: React.FC<{
               </div>
             ))}
             {visiblePayments.length === 0 && (
-              <div className="p-8 text-center text-slate-500 text-sm font-bold">No payments recorded.</div>
+              <div className="p-8 text-center text-slate-500 text-sm font-bold">{translateUi("No payments recorded.")}</div>
             )}
           </div>
         </div>
@@ -288,7 +289,7 @@ const Dashboard: React.FC<{
           </h1>
         </div>
         <div className="px-4 py-2 bg-white dark:bg-slate-900 rounded-xl shadow-lg shadow-black/5 border border-slate-200 dark:border-slate-800 flex flex-col items-end animate-in fade-in slide-in-from-right-8 duration-700 delay-100">
-          <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Last Update</span>
+          <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{translateUi("Last Update")}</span>
           <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
             {new Date().toLocaleDateString('en-GB')}
           </span>

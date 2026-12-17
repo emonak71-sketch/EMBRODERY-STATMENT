@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useEffect, useState } from 'react';
 import {
   Apple, ArrowDownToLine, ArrowRight, ArrowUpRight, BadgeCheck, BarChart3,
@@ -107,6 +108,7 @@ const releaseSummary = (body?: string) => {
 };
 
 const DownloadPortal: React.FC = () => {
+  const { ui: translateUi } = useUiLanguage();
   const [device, setDevice] = useState(() =>
     detectDevice(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
   );
@@ -436,8 +438,7 @@ const DownloadPortal: React.FC = () => {
                 {loading ? 'Checking latest releases' : error ? 'Release check needs attention' : 'Release information up to date'}
               </div>
               <button onClick={() => void loadReleases()} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[10px] font-extrabold text-slate-700 shadow-sm transition hover:border-blue-200 hover:text-blue-700 disabled:opacity-50">
-                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
-              </button>
+                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />{' '}{translateUi("Refresh")}{' '}</button>
               <button onClick={() => setShowAllPlatforms(value => !value)} className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-[10px] font-extrabold text-blue-800 shadow-sm transition hover:bg-blue-100">
                 {showAllPlatforms ? 'Show recommended only' : 'Choose another device'}
               </button>

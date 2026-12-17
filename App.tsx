@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from './contexts/LanguageContext';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Landmark, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Party, Transaction, User, TabType } from './types';
@@ -17,6 +18,8 @@ import WorkerAttendance from './components/WorkerAttendance';
 import SubscriptionBilling from './components/SubscriptionBilling';
 import SupportCenter from './components/SupportCenter';
 import NotificationCenter from './components/NotificationCenter';
+import AttendanceReminder from './components/AttendanceReminder';
+import AppGuide from './components/AppGuide';
 import AndroidUpdateBanner from './components/AndroidUpdateBanner';
 import SplashScreen from './components/SplashScreen';
 const AccountTools = React.lazy(() => import('./components/AccountTools'));
@@ -53,10 +56,12 @@ const isMobileDevice = () => {
 };
 
 const App: React.FC = () => {
+  const { ui: translateUi } = useUiLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const previousTabs = useRef<TabType[]>([]);
   const [hasPaidAccess, setHasPaidAccess] = useState<boolean | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [trialStatus, setTrialStatus] = useState<(AccountAccess & {trial_started_at:string;is_trial_active:boolean;is_trial_expired:boolean})|null>(null);
   const [attendanceRequest,setAttendanceRequest] = useState<{session:'morning'|'night';nonce:number}|null>(null);
 
@@ -100,6 +105,17 @@ const App: React.FC = () => {
   const [appLockState, setAppLockState] = useState<'checking' | 'setup' | 'locked' | 'unavailable' | 'unlocked'>('checking');
   const [appLockUpdatedAt, setAppLockUpdatedAt] = useState<string | null>(null);
   const currentUserId = user?.id;
+  useEffect(() => {
+    if (!currentUserId || hasPaidAccess !== true) { setGuideOpen(false); return; }
+    try { setGuideOpen(localStorage.getItem(`app_guide_seen_v1:${currentUserId}`) !== 'true'); }
+    catch { setGuideOpen(true); }
+  }, [currentUserId, hasPaidAccess]);
+  const closeGuide = () => {
+    if (currentUserId) {
+      try { localStorage.setItem(`app_guide_seen_v1:${currentUserId}`, 'true'); } catch {}
+    }
+    setGuideOpen(false);
+  };
   const refreshSubscriptionAccess = useCallback(async () => {
     if (!currentUserId) { setHasPaidAccess(null); setTrialStatus(null); return; }
     try {
@@ -475,10 +491,8 @@ const App: React.FC = () => {
           <div className="inline-flex p-5 bg-rose-50 dark:bg-rose-900/20 rounded-full mb-6">
             <AlertTriangle className="w-10 h-10 text-rose-500" />
           </div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight mb-4">Configuration Required</h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-8">
-            The Supabase backend is not configured.
-          </p>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight mb-4">{translateUi("Configuration Required")}</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-8">{translateUi("The Supabase backend is not configured.")}{' '}</p>
         </div>
       </div>
     );
@@ -545,17 +559,23 @@ const App: React.FC = () => {
       />
 
       <main className="app-main min-w-0 w-full max-w-full flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-10 no-print">
+        {guideOpen && hasPaidAccess && <AppGuide onClose={closeGuide} onOpen={tab => { closeGuide(); selectSidebarTab(tab); }} />}
         <div className="mb-4 flex items-center justify-between gap-3">
           <button type="button" onClick={returnToPreviousPage} disabled={activeTab==='dashboard'&&!previousTabs.current.length}
             className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200"
-            aria-label="Go back to previous page"><ArrowLeft size={15}/> Back</button>
+            aria-label={translateUi("Go back to previous page")}><ArrowLeft size={15}/>{' '}{translateUi("Back")}</button>
           <div className="flex items-center gap-3"><AccountPlanStatus access={trialStatus} compact/><NotificationCenter userId={user.id}/></div>
         </div>
+
+        {hasPaidAccess && <AttendanceReminder userId={user.id} onOpen={session => {
+          selectSidebarTab('workers');
+          setAttendanceRequest({session, nonce: Date.now()});
+        }} />}
 
         {hasPaidAccess===false ? (
           activeTab==='support' ? <SupportCenter userId={user.id} email={user.email}/> : activeTab==='settings' ? <Settings user={user} onUpdateProfile={handleUpdateProfile} onAppLockUpdated={setAppLockUpdatedAt} accountAccess={trialStatus} onViewPlans={()=>selectSidebarTab('billing')}/> : <SubscriptionBilling customerEmail={user.email} onAccessRefresh={refreshSubscriptionAccess} />
         ) : <>
-        {activeTab === 'account_tools' && <React.Suspense fallback={<p role="status">Loading account controls…</p>}><AccountTools user={user} parties={parties} transactions={transactions} onRefresh={refreshData} onRestoreParty={async(id)=>{await dbService.updateParty(id,{is_deleted:false});await refreshData();}}/></React.Suspense>}
+        {activeTab === 'account_tools' && <React.Suspense fallback={<p role="status">{translateUi("Loading account controls…")}</p>}><AccountTools user={user} parties={parties} transactions={transactions} onRefresh={refreshData} onRestoreParty={async(id)=>{await dbService.updateParty(id,{is_deleted:false});await refreshData();}}/></React.Suspense>}
         {activeTab === 'workers' && <WorkerAttendance userId={user.id} companyName={user.business_name} requestedAttendance={attendanceRequest} />}
         {activeTab === 'billing' && <SubscriptionBilling customerEmail={user.email} onAccessRefresh={refreshSubscriptionAccess} />}
         {activeTab === 'support' && <SupportCenter userId={user.id} email={user.email}/>}
@@ -585,12 +605,13 @@ const App: React.FC = () => {
             onAppLockUpdated={setAppLockUpdatedAt}
             accountAccess={trialStatus}
             onViewPlans={()=>selectSidebarTab('billing')}
+            onShowGuide={()=>setGuideOpen(true)}
           />
         )}
         {['sales', 'expenses'].includes(activeTab) && (
           <div className="h-full flex flex-col items-center justify-center text-center py-20 bg-white dark:bg-slate-900 rounded-[3rem] border border-slate-200 dark:border-slate-800">
              <Landmark className="w-12 h-12 text-slate-300 mb-6" />
-             <h2 className="text-xl font-black uppercase tracking-widest text-slate-400">Coming Soon</h2>
+             <h2 className="text-xl font-black uppercase tracking-widest text-slate-400">{translateUi("Coming Soon")}</h2>
           </div>
         )}
         </>}
@@ -615,13 +636,11 @@ const App: React.FC = () => {
       {partyToPermDelete && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 max-w-xs w-full text-center animate-in zoom-in-95">
-            <h4 className="text-lg font-black uppercase tracking-tight mb-2 text-rose-600">Delete Permanently?</h4>
-            <p className="text-[11px] font-bold text-slate-500 mb-8 leading-relaxed">
-              This action cannot be undone.
-            </p>
+            <h4 className="text-lg font-black uppercase tracking-tight mb-2 text-rose-600">{translateUi("Delete Permanently?")}</h4>
+            <p className="text-[11px] font-bold text-slate-500 mb-8 leading-relaxed">{translateUi("This action cannot be undone.")}{' '}</p>
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setPartyToPermDelete(null)} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-all">Cancel</button>
-              <button onClick={confirmPermanentDeleteParty} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-500/20 transition-all">Delete</button>
+              <button onClick={() => setPartyToPermDelete(null)} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-all">{translateUi("Cancel")}</button>
+              <button onClick={confirmPermanentDeleteParty} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-500/20 transition-all">{translateUi("Delete")}</button>
             </div>
           </div>
         </div>
@@ -630,13 +649,11 @@ const App: React.FC = () => {
       {txToDelete && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 max-w-xs w-full text-center animate-in zoom-in-95">
-            <h4 className="text-lg font-black uppercase tracking-tight mb-2 text-rose-600">Delete Transaction?</h4>
-            <p className="text-[11px] font-bold text-slate-500 mb-8 leading-relaxed">
-              This record can be restored from Account controls → Recycle bin for 30 days.
-            </p>
+            <h4 className="text-lg font-black uppercase tracking-tight mb-2 text-rose-600">{translateUi("Delete Transaction?")}</h4>
+            <p className="text-[11px] font-bold text-slate-500 mb-8 leading-relaxed">{translateUi("This record can be restored from Account controls → Recycle bin for 30 days.")}{' '}</p>
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setTxToDelete(null)} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-all">Cancel</button>
-              <button onClick={confirmDeleteTransaction} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-500/20 transition-all">Delete</button>
+              <button onClick={() => setTxToDelete(null)} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-all">{translateUi("Cancel")}</button>
+              <button onClick={confirmDeleteTransaction} className="py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-500/20 transition-all">{translateUi("Delete")}</button>
             </div>
           </div>
         </div>

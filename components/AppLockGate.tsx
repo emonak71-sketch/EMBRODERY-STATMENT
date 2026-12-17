@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Eye, EyeOff, KeyRound, Loader2, LockKeyhole, LogOut, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -15,6 +16,7 @@ interface AppLockGateProps {
 }
 
 const AppLockGate: React.FC<AppLockGateProps> = ({ mode, email, onUnlock, onLogout, onRetry }) => {
+  const { ui: translateUi } = useUiLanguage();
   const { language } = useLanguage();
   const bn = language === 'bn';
   const tr = (bangla: string, english: string) => bn ? bangla : english;
@@ -153,7 +155,7 @@ const AppLockGate: React.FC<AppLockGateProps> = ({ mode, email, onUnlock, onLogo
                 <span className="flex items-center gap-2 text-xs font-bold text-slate-300"><LockKeyhole className="h-4 w-4 text-cyan-300" />{tr('App Lock Password', 'App Lock password')}</span>
                 <div className="relative">
                   <input autoFocus type={showPassword ? 'text' : 'password'} required minLength={view === 'setup' ? 8 : undefined} autoComplete={view === 'setup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-950/80 px-4 py-4 pr-12 text-sm font-semibold text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" placeholder={tr('পাসওয়ার্ড লিখুন', 'Enter password')} />
-                  <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute inset-y-0 right-3 text-slate-400 hover:text-white" aria-label="Toggle password visibility">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+                  <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute inset-y-0 right-3 text-slate-400 hover:text-white" aria-label={translateUi("Toggle password visibility")}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
                 </div>
               </label>
             )}

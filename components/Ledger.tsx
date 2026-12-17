@@ -1,3 +1,4 @@
+import { useLanguage as useUiLanguage } from '../contexts/LanguageContext';
 
 import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -51,6 +52,7 @@ const Ledger: React.FC<LedgerProps> = ({
   parties, selectedParty, transactions, allTransactions = transactions, onSelectParty, user,
   onAddTransaction, onEditTransaction, onDeleteTransaction, onSendSMS, setActiveTab
 }) => {
+  const { ui: translateUi } = useUiLanguage();
   const { t } = useLanguage();
   const [date, setDate] = useState(() => dateForInput(dhakaDate()));
   const [billNo, setBillNo] = useState('');
@@ -95,7 +97,7 @@ const Ledger: React.FC<LedgerProps> = ({
     const val = Number(amount);
     const storedDate = dateForStorage(date);
     if (!storedDate || !Number.isFinite(val) || val <= 0) {
-      setEntryError('Enter a date and a positive amount.');
+      setEntryError(translateUi('Enter a date and a positive amount.'));
       return;
     }
     const isWork = entryType === 'work';
@@ -107,13 +109,13 @@ const Ledger: React.FC<LedgerProps> = ({
         return;
       }
       if (!/^\d+$/.test(memo)) {
-        setEntryError('Enter a numeric memo number.');
+        setEntryError(translateUi('Enter a numeric memo number.'));
         return;
       }
     }
     const bankName = bank === 'Other' ? otherBank.trim() : bank;
     if (!isWork && method === 'Bank' && !bankName) {
-      setEntryError('Select a bank or enter its name.');
+        setEntryError(translateUi('Select a bank or enter its name.'));
       return;
     }
     saving.current = true;
@@ -178,12 +180,12 @@ const Ledger: React.FC<LedgerProps> = ({
     if (editingTxId !== tx.id) return;
     const storedDate = dateForStorage(editDate);
     if (!storedDate) {
-      window.alert('Enter a valid date as DD/MM/YYYY.');
+      window.alert(translateUi('Enter a valid date as DD/MM/YYYY.'));
       return;
     }
     const newAmount = Number(editAmount);
     if (!Number.isFinite(newAmount) || newAmount <= 0) {
-      window.alert('Enter a positive amount.');
+      window.alert(translateUi('Enter a positive amount.'));
       return;
     }
     const updates: Partial<Transaction> = {
@@ -194,7 +196,7 @@ const Ledger: React.FC<LedgerProps> = ({
     if (tx.credit > 0) {
       const memo = editBillNo.trim();
       if (!/^\d+$/.test(memo)) {
-        window.alert('Enter a numeric memo number.');
+        window.alert(translateUi('Enter a numeric memo number.'));
         return;
       }
       const duplicate = duplicateMemo(allTransactions.filter(other => other.id !== tx.id), memo);
@@ -206,7 +208,7 @@ const Ledger: React.FC<LedgerProps> = ({
       updates.bill_no = BigInt(memo).toString();
     }
     if (Number(tx.payment) && storedDate !== tx.date.slice(0, 10) && duplicatePayment(allTransactions, tx.party_id, storedDate, tx.id) &&
-      !window.confirm('A payment already exists for this party on this date. Save the date change?')) return;
+      !window.confirm(translateUi('A payment already exists for this party on this date. Save the date change?'))) return;
     try {
       await onEditTransaction(tx.id, updates);
     } catch (err) {
@@ -414,7 +416,7 @@ const Ledger: React.FC<LedgerProps> = ({
         {!selectedParty ? (
           <div className="h-40 bg-white dark:bg-slate-900 rounded-[2rem] flex flex-col items-center justify-center p-6 text-center border border-slate-200 dark:border-slate-800">
             <Landmark className="w-8 h-8 text-slate-200 mb-2" />
-            <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest">Select a party from the sidebar</h2>
+            <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest">{translateUi("Select a party from the sidebar")}</h2>
           </div>
         ) : (
           <div className="space-y-4">
@@ -430,7 +432,7 @@ const Ledger: React.FC<LedgerProps> = ({
                 )}
                 <div className="truncate">
                   <h2 className="text-sm font-black uppercase tracking-tight text-slate-900 dark:text-white truncate">{selectedParty.name}</h2>
-                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Statement View</p>
+                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{translateUi("Statement View")}</p>
                 </div>
               </div>
               <div className="ledger-actions flex gap-2">
@@ -444,17 +446,14 @@ const Ledger: React.FC<LedgerProps> = ({
                   }}
                   className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest active:scale-95 transition-all"
                 >
-                  <Plus className="w-4 h-4" /> Quick Entry
-                </button>
+                  <Plus className="w-4 h-4" />{' '}{translateUi("Quick Entry")}{' '}</button>
 
                 <button 
                   onClick={handleSendAlert} 
                   disabled={isSendingSMS || !selectedParty.phone}
                   className="flex items-center gap-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest active:scale-95 disabled:opacity-50 transition-all"
                 >
-                  {isSendingSMS ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Phone className="w-3.5 h-3.5" />}
-                  Alert
-                </button>
+                  {isSendingSMS ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Phone className="w-3.5 h-3.5" />}{translateUi("Alert")}{' '}</button>
                 <button 
                   onClick={handleExportCSV} 
                   className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest active:scale-95 transition-all"
@@ -467,18 +466,16 @@ const Ledger: React.FC<LedgerProps> = ({
                   disabled={isDownloading}
                   className="flex items-center gap-2 bg-slate-900 dark:bg-primary-600 text-white px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg active:scale-95 disabled:opacity-50 transition-all"
                 >
-                  {isDownloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  Save Statement
-                </button>
+                  {isDownloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}{translateUi("Save Statement")}{' '}</button>
               </div>
             </div>
 
             <div className="no-print flex flex-wrap items-center gap-2">
               {(['All', 'Payment', 'Credit'] as const).map(option => (
                 <button type="button" key={option} aria-pressed={view === option} onClick={() => setView(option)}
-                  className={`rounded-lg px-3 py-2 text-sm ${view === option ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{option}</button>
+                  className={`rounded-lg px-3 py-2 text-sm ${view === option ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{translateUi(option)}</button>
               ))}
-              <input type="search" aria-label="Search transactions" placeholder="Date, memo or party" value={query}
+              <input type="search" aria-label={translateUi("Search transactions")} placeholder={translateUi("Date, memo or party")} value={query}
                 onChange={event => setQuery(event.target.value)} className="rounded-lg border bg-transparent px-3 py-2 text-sm" />
             </div>
             <div className="ledger-preview-wrapper w-full min-w-0 no-print bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden overflow-x-auto">
@@ -493,7 +490,7 @@ const Ledger: React.FC<LedgerProps> = ({
                       <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 leading-tight">
                         {user?.business_name || 'Business'}
                       </h1>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-1">Hisab Statement Memo</p>
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-1">{translateUi("Hisab Statement Memo")}</p>
                     </div>
                     <div className="statement-date text-left sm:text-right">
                       <p className="text-sm font-medium text-slate-500 mb-1">{t('date')}</p>
@@ -506,12 +503,12 @@ const Ledger: React.FC<LedgerProps> = ({
                   {/* Customer Info & Summary */}
                   <div className="statement-customer-summary grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 mb-6 sm:mb-10">
                     <div>
-                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Billed To</p>
+                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">{translateUi("Billed To")}</p>
                       <h3 className="text-lg font-bold text-slate-800 mb-1">{selectedParty.name}</h3>
                       <p className="text-sm text-slate-600 font-medium">{selectedParty.phone || 'N/A'}</p>
                     </div>
                     <div className="statement-amount-due flex flex-col justify-center items-start sm:items-end text-left sm:text-right">
-                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Amount Due</p>
+                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">{translateUi("Amount Due")}</p>
                       <div className={`text-3xl font-bold tracking-tight leading-none ${finalBalance > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                         ৳{finalBalance.toLocaleString('en-IN')}
                       </div>
@@ -530,7 +527,7 @@ const Ledger: React.FC<LedgerProps> = ({
                     <thead>
                       <tr className="border-y border-slate-200 bg-slate-50/50">
                         <th className="py-3 px-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('date')}</th>
-                        <th className="py-3 px-4 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Bill</th>
+                        <th className="py-3 px-4 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">{translateUi("Bill")}</th>
                         <th className="py-3 px-4 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('credit')}</th>
                         <th className="py-3 px-4 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('payment')}</th>
                         <th className="py-3 px-4 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('balance')}</th>
@@ -539,7 +536,7 @@ const Ledger: React.FC<LedgerProps> = ({
                     <tbody className="divide-y divide-slate-100">
                       {visibleEntries.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-16 text-center text-slate-400 font-medium text-sm">No transactions found</td>
+                          <td colSpan={5} className="py-16 text-center text-slate-400 font-medium text-sm">{translateUi("No transactions found")}</td>
                         </tr>
                       ) : visibleEntries.map(entry => (
                         <tr key={entry.id} className="text-sm">
@@ -557,9 +554,9 @@ const Ledger: React.FC<LedgerProps> = ({
                                   onClick={() => setOpenTransactionMenu(openTransactionMenu === entry.id ? null : entry.id)}
                                   className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-primary-600"><MoreVertical className="h-4 w-4" /></button>
                                 {openTransactionMenu === entry.id && <div role="menu" className="absolute right-0 top-8 z-30 min-w-40 rounded-xl border border-slate-200 bg-white p-1.5 text-left text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-150">
-                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); setInvoiceTransaction(entry); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><ReceiptText className="h-3.5 w-3.5" /> View details</button>
-                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); handleStartEdit(entry); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><Edit2 className="h-3.5 w-3.5" /> Edit</button>
-                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); void onDeleteTransaction(entry.id); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); setInvoiceTransaction(entry); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><ReceiptText className="h-3.5 w-3.5" />{' '}{translateUi("View details")}</button>
+                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); handleStartEdit(entry); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"><Edit2 className="h-3.5 w-3.5" />{' '}{translateUi("Edit")}</button>
+                                  <button role="menuitem" onClick={() => { setOpenTransactionMenu(null); void onDeleteTransaction(entry.id); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"><Trash2 className="h-3.5 w-3.5" />{' '}{translateUi("Delete")}</button>
                                 </div>}
                               </div>
                             </div>
@@ -569,7 +566,7 @@ const Ledger: React.FC<LedgerProps> = ({
                     </tbody>
                     <tfoot>
                       <tr className="border-t border-slate-200 bg-slate-50">
-                        <td colSpan={2} className="py-4 px-4 text-sm font-semibold text-slate-700">Statement Summary</td>
+                        <td colSpan={2} className="py-4 px-4 text-sm font-semibold text-slate-700">{translateUi("Statement Summary")}</td>
                         <td className="py-4 px-4 text-right font-semibold text-slate-700">{tCredit.toLocaleString()}</td>
                         <td className="py-4 px-4 text-right font-semibold text-slate-700">{tPayment.toLocaleString()}</td>
                         <td className={`py-4 px-4 text-right text-lg font-bold ${finalBalance > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
@@ -582,15 +579,15 @@ const Ledger: React.FC<LedgerProps> = ({
                   {/* Signatures */}
                   <div className="statement-signatures mt-24 flex justify-between gap-12 px-8">
                     <div className="flex-1 border-t border-slate-300 pt-3 text-center">
-                      <p className="text-xs font-semibold text-slate-500">Customer Signature</p>
+                      <p className="text-xs font-semibold text-slate-500">{translateUi("Customer Signature")}</p>
                     </div>
                     <div className="flex-1 border-t border-slate-300 pt-3 text-center">
-                      <p className="text-xs font-semibold text-slate-500">Authorized Signature</p>
+                      <p className="text-xs font-semibold text-slate-500">{translateUi("Authorized Signature")}</p>
                     </div>
                   </div>
 
                   <div className="mt-16 pt-8 border-t border-slate-100 text-center">
-                    <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Generated by Embroidery Statement</p>
+                    <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">{translateUi("Generated by Embroidery Statement")}</p>
                   </div>
                 </div>
               </div>
@@ -614,7 +611,7 @@ const Ledger: React.FC<LedgerProps> = ({
           aria-labelledby="quick-entry-title"
         >
           <div className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white dark:bg-slate-900 p-6 rounded-[2rem] shadow-2xl border border-slate-200 dark:border-slate-800 animate-in zoom-in-95">
-            <button disabled={isSubmitting} onClick={() => { setConfirmPayment(false); setShowQuickEntry(false); }} aria-label="Close Quick Entry" className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+            <button disabled={isSubmitting} onClick={() => { setConfirmPayment(false); setShowQuickEntry(false); }} aria-label={translateUi("Close Quick Entry")} className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
               <X className="w-5 h-5" />
             </button>
             
@@ -623,7 +620,7 @@ const Ledger: React.FC<LedgerProps> = ({
                 <ReceiptText className="w-6 h-6" />
               </div>
               <div>
-                <h3 id="quick-entry-title" className="font-black text-lg text-slate-900 dark:text-white uppercase tracking-tight">Quick Entry</h3>
+                <h3 id="quick-entry-title" className="font-black text-lg text-slate-900 dark:text-white uppercase tracking-tight">{translateUi("Quick Entry")}</h3>
                 <p className="text-xs font-bold text-slate-500">{selectedParty.name}</p>
               </div>
             </div>
@@ -634,16 +631,16 @@ const Ledger: React.FC<LedgerProps> = ({
             }} className="space-y-4">
               <fieldset disabled={isSubmitting || confirmPayment} className="space-y-4">
               <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl">
-                <button type="button" onClick={() => setEntryType('work')} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${entryType === 'work' ? 'bg-white dark:bg-slate-700 shadow-md text-primary-600' : 'text-slate-500'}`}>Work</button>
+                <button type="button" onClick={() => setEntryType('work')} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${entryType === 'work' ? 'bg-white dark:bg-slate-700 shadow-md text-primary-600' : 'text-slate-500'}`}>{translateUi("Work")}</button>
                 <button type="button" onClick={() => setEntryType('payment')} className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${entryType === 'payment' ? 'bg-white dark:bg-slate-700 shadow-md text-emerald-600' : 'text-slate-500'}`}>{t('payment')}</button>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <input required aria-label="Date (DD/MM/YYYY)" type="text" inputMode="numeric" placeholder="DD/MM/YYYY" value={date} onChange={e => setDate(formatTypedDate(e.target.value))} className="bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3.5 text-xs font-bold w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all" />
-                {entryType === 'work' && <input type="text" inputMode="numeric" aria-label="Memo number" placeholder={suggestedMemo} value={billNo}
+                <input required aria-label={translateUi("Date (DD/MM/YYYY)")} type="text" inputMode="numeric" placeholder={translateUi("DD/MM/YYYY")} value={date} onChange={e => setDate(formatTypedDate(e.target.value))} className="bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3.5 text-xs font-bold w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all" />
+                {entryType === 'work' && <input type="text" inputMode="numeric" aria-label={translateUi("Memo number")} placeholder={suggestedMemo} value={billNo}
                   onChange={e => { setBillNo(e.target.value); setMemoConflict(undefined); }} className="bg-slate-50 dark:bg-slate-800 rounded-xl p-3.5 text-xs font-bold w-full" />}
               </div>
               {entryType === 'payment' && <div className="space-y-2">
-                <div className="flex flex-wrap gap-2" aria-label="Payment method">
+                <div className="flex flex-wrap gap-2" aria-label={translateUi("Payment method")}>
                   {paymentMethods.map(option => <button type="button" key={option} aria-pressed={method === option}
                     className={`rounded-lg px-2 py-1 text-sm ${method === option ? 'bg-emerald-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}
                     onClick={() => {
@@ -654,26 +651,26 @@ const Ledger: React.FC<LedgerProps> = ({
                         try { saved = localStorage.getItem(walletKey(option)) || ''; } catch { /* Storage may be unavailable. */ }
                       }
                       setWallet(saved);
-                    }}>{option}</button>)}
+                    }}>{translateUi(option)}</button>)}
                 </div>
                 {method === 'Bank' && <>
-                  <select required aria-label="Bank" value={bank} onChange={event => setBank(event.target.value)} className="w-full rounded-lg border bg-transparent p-2">
-                    <option value="">Select a bank</option>
+                  <select required aria-label={translateUi("Bank")} value={bank} onChange={event => setBank(event.target.value)} className="w-full rounded-lg border bg-transparent p-2">
+                    <option value="">{translateUi("Select a bank")}</option>
                     {banks.map(name => <option key={name}>{name}</option>)}
-                    <option>Other</option>
+                    <option>{translateUi("Other")}</option>
                   </select>
-                  {bank === 'Other' && <input required aria-label="Bank name" value={otherBank} onChange={event => setOtherBank(event.target.value)} className="w-full rounded-lg border bg-transparent p-2" />}
+                  {bank === 'Other' && <input required aria-label={translateUi("Bank name")} value={otherBank} onChange={event => setOtherBank(event.target.value)} className="w-full rounded-lg border bg-transparent p-2" />}
                 </>}
                 {walletMethods.includes(method) && <>
-                  <input type="tel" aria-label="Wallet number" placeholder="Wallet number" value={wallet} onChange={event => setWallet(event.target.value)} className="w-full rounded-lg border bg-transparent p-2" />
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rememberWallet} onChange={event => setRememberWallet(event.target.checked)} /> Save number on this device</label>
+                  <input type="tel" aria-label={translateUi("Wallet number")} placeholder={translateUi("Wallet number")} value={wallet} onChange={event => setWallet(event.target.value)} className="w-full rounded-lg border bg-transparent p-2" />
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rememberWallet} onChange={event => setRememberWallet(event.target.checked)} />{' '}{translateUi("Save number on this device")}</label>
                 </>}
-                <textarea aria-label="Note (optional)" placeholder="Note (optional)" value={note} onChange={event => setNote(event.target.value)} className="w-full rounded-lg border bg-transparent p-2" />
+                <textarea aria-label={translateUi("Note (optional)")} placeholder={translateUi("Note (optional)")} value={note} onChange={event => setNote(event.target.value)} className="w-full rounded-lg border bg-transparent p-2" />
               </div>}
               <input 
                 type="number" 
                 step="any"
-                placeholder="Amount (৳)" 
+                placeholder={translateUi("Amount (৳)")}
                 required
                 value={amount} 
                 onChange={e => setAmount(e.target.value)} 
@@ -682,14 +679,12 @@ const Ledger: React.FC<LedgerProps> = ({
               <button type="submit" disabled={isSubmitting} className={`w-full font-black py-4 rounded-xl shadow-lg transition-all active:scale-95 uppercase text-xs tracking-widest ${entryType === 'work' ? 'bg-primary-600 hover:bg-primary-700 shadow-primary-500/20' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'} text-white`}>
                 {isSubmitting ? (
                   <span className="flex items-center justify-center gap-2 animate-pulse">
-                    <Loader2 className="w-5 h-5 animate-spin" /> SAVING...
-                  </span>
+                    <Loader2 className="w-5 h-5 animate-spin" />{' '}{translateUi("SAVING...")}{' '}</span>
                 ) : `Save ${entryType}`}
               </button>
               </fieldset>
               {entryError && <p role="alert" className="text-sm text-rose-600">{entryError}</p>}
-              {memoConflict && <div role="alert" className="animate-in fade-in zoom-in-95 duration-200 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 shadow-lg dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-                Memo {memoConflict.bill_no} already belongs to{' '}
+              {memoConflict && <div role="alert" className="animate-in fade-in zoom-in-95 duration-200 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 shadow-lg dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">{translateUi("Memo")}{' '}{memoConflict.bill_no}{' '}{translateUi("already belongs to")}{' '}
                 {conflictingParty && onSelectParty ? <button type="button" className="underline font-semibold" onClick={() => {
                   setReturnEntry({ party: selectedParty, query, view });
                   setQuery(memoConflict.bill_no ?? '');
@@ -701,10 +696,10 @@ const Ledger: React.FC<LedgerProps> = ({
                 }}>{conflictingParty.name}</button> : 'an existing party'}. Search is set to this memo and matching work is highlighted.
               </div>}
               {confirmPayment && <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-                <p>This party already has a payment on this date. Save an additional payment?</p>
+                <p>{translateUi("This party already has a payment on this date. Save an additional payment?")}</p>
                 <div className="mt-2 flex gap-4">
-                  <button type="button" className="font-semibold" onClick={() => void handleTxSubmit(true)}>Confirm</button>
-                  <button type="button" onClick={() => setConfirmPayment(false)}>Cancel</button>
+                  <button type="button" className="font-semibold" onClick={() => void handleTxSubmit(true)}>{translateUi("Confirm")}</button>
+                  <button type="button" onClick={() => setConfirmPayment(false)}>{translateUi("Cancel")}</button>
                 </div>
               </div>}
             </form>
@@ -718,11 +713,11 @@ const Ledger: React.FC<LedgerProps> = ({
           if (!transaction) return null;
           return <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="edit-transaction-title" data-statement-control>
             <form onSubmit={event => { event.preventDefault(); void handleSaveEdit(transaction); }} className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-              <div className="flex items-center justify-between"><h3 id="edit-transaction-title" className="text-lg font-bold">Edit transaction</h3><button type="button" aria-label="Close" onClick={() => setEditingTxId(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button></div>
-              <label className="block space-y-1 text-sm font-medium">Date <span className="text-slate-400">(DD/MM/YYYY)</span><input autoFocus required inputMode="numeric" placeholder="DD/MM/YYYY" value={editDate} onChange={event => setEditDate(formatTypedDate(event.target.value))} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>
-              {transaction.credit > 0 && <label className="block space-y-1 text-sm font-medium">Memo number<input required inputMode="numeric" value={editBillNo} onChange={event => setEditBillNo(event.target.value)} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>}
-              <label className="block space-y-1 text-sm font-medium">Amount (৳)<input type="number" min="0.01" step="any" required value={editAmount} onChange={event => setEditAmount(event.target.value)} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>
-              <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingTxId(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button><button type="submit" className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Save changes</button></div>
+              <div className="flex items-center justify-between"><h3 id="edit-transaction-title" className="text-lg font-bold">{translateUi("Edit transaction")}</h3><button type="button" aria-label={translateUi("Close")} onClick={() => setEditingTxId(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button></div>
+              <label className="block space-y-1 text-sm font-medium">{translateUi("Date")}{' '}<span className="text-slate-400">(DD/MM/YYYY)</span><input autoFocus required inputMode="numeric" placeholder={translateUi("DD/MM/YYYY")} value={editDate} onChange={event => setEditDate(formatTypedDate(event.target.value))} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>
+              {transaction.credit > 0 && <label className="block space-y-1 text-sm font-medium">{translateUi("Memo number")}<input required inputMode="numeric" value={editBillNo} onChange={event => setEditBillNo(event.target.value)} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>}
+              <label className="block space-y-1 text-sm font-medium">{translateUi("Amount (৳)")}<input type="number" min="0.01" step="any" required value={editAmount} onChange={event => setEditAmount(event.target.value)} className="w-full rounded-xl border bg-transparent p-3 dark:border-slate-700" /></label>
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingTxId(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">{translateUi("Cancel")}</button><button type="submit" className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">{translateUi("Save changes")}</button></div>
             </form>
           </div>;
         })(), document.body
