@@ -9,7 +9,7 @@ const server = await createServer({ configFile: false, logLevel: 'error', server
     server.middlewares.use((req, res, next) => {
       if (req.url !== '/__appearance_test') return next();
       res.setHeader('Content-Type', 'text/html');
-      res.end('<html><body><div id="root"></div><script type="module" src="/scripts/appearance-test-entry.tsx"></script></body></html>');
+      res.end('<html><body><div id="root"></div><script type="module" src="/scripts/color-palette-test-entry.tsx"></script></body></html>');
     });
   },
 }] });
