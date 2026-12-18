@@ -182,6 +182,8 @@ jobs:
         run: |
           node scripts/check-local-startup.mjs dist-owner/owner.html
           if ($LASTEXITCODE -ne 0) { throw 'Owner local startup asset check failed.' }
+          node scripts/owner-startup-regression.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Owner authenticated startup regression failed.' }
           ./scripts/windows-startup-smoke.ps1 -ExePath src-tauri/target/release/embroidery-statement.exe
 
       - name: Generate Owner updater manifest
