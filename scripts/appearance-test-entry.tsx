@@ -1,25 +1,23 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LanguageProvider } from '../contexts/LanguageContext';
-import { useAppearance } from '../desktop/appearance';
 import AppearanceSettings from '../components/AppearanceSettings';
-import About from '../components/About';
-import Sidebar from '../components/Sidebar';
-import type { TabType } from '../types';
+import { LanguageProvider, useLanguage } from '../contexts/LanguageContext';
+import { useAppearance } from '../desktop/appearance';
+import '../index.css';
 
-function Fixture() {
+function Example() {
   const { appearance, setAppearance } = useAppearance();
+  const { setLanguage } = useLanguage();
   const [dark, setDark] = useState(false);
-  const [tab, setTab] = useState<TabType>('settings');
-  const noop = async () => {};
-  return <>
-    <Sidebar activeTab={tab} setActiveTab={setTab} parties={[]} selectedParty={null}
-      setSelectedParty={() => {}} isDarkMode={dark} toggleDarkMode={() => setDark(!dark)}
-      onLogout={() => {}} onAddParty={noop} onEditParty={noop} onDeleteParty={noop}
-      onRestoreParty={noop} onPermanentDeleteParty={noop} />
-    <main className="app-main">{tab === 'about' ? <About /> : tab === 'settings' ?
-      <AppearanceSettings appearance={appearance} onChange={setAppearance} dark={dark} onDarkChange={setDark} /> :
-      <p>{tab}</p>}</main>
-  </>;
+  return <div className="app-shell">
+    <aside className="app-sidebar">Sidebar</aside>
+    <main className="app-main">
+      <AppearanceSettings appearance={appearance} onChange={setAppearance} dark={dark} onDarkChange={setDark} />
+      <button onClick={() => setLanguage('bn')}>Bangla</button>
+      <div id="card" className="bg-white dark:bg-slate-900 text-slate-900">Card</div>
+      <button id="primary" className="bg-primary-600 text-white">Action</button>
+      <div className="statement-document"><span id="document-text" className="text-slate-900">Statement</span></div>
+    </main>
+  </div>;
 }
-createRoot(document.getElementById('root')!).render(<LanguageProvider><Fixture /></LanguageProvider>);
+createRoot(document.getElementById('root')!).render(<LanguageProvider><Example /></LanguageProvider>);

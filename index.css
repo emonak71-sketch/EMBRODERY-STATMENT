@@ -1996,3 +1996,50 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .otp-key-entry *, .otp-key-art { animation: none !important; transition: none !important; }
 }
+
+/* Optional personal colors. Statement documents retain their print colors. */
+html[data-color-background] .app-shell {
+  background: var(--custom-background) !important;
+}
+html[data-color-background] .app-shell::before { background: none !important; }
+html[data-color-background] body { background: var(--custom-background) !important; }
+html[data-color-sidebar] .app-sidebar { background: var(--custom-sidebar) !important; }
+html[data-color-surface] {
+  --app-glass-light: var(--custom-surface);
+  --app-glass-dark: var(--custom-surface);
+}
+html[data-color-surface] :is(.app-main, .app-sidebar) [class~="bg-white"]:not(.statement-document, .statement-document *) {
+  background: var(--custom-surface) !important;
+}
+html[data-color-surface] :is(.app-main, .app-sidebar) :is([class~="bg-slate-100"], [class~="bg-slate-800"], [class~="bg-slate-900"]):not(.statement-document, .statement-document *) {
+  background: color-mix(in srgb, var(--custom-surface) 88%, var(--custom-text, #64748b)) !important;
+}
+html[data-color-text] .app-shell,
+html[data-color-text] :is(.app-main, .app-sidebar) :is([class~="text-slate-700"], [class~="text-slate-800"], [class~="text-slate-900"]):not(.statement-document, .statement-document *, [class~="text-white"]) {
+  color: var(--custom-text) !important;
+}
+html[data-color-muted] :is(.app-main, .app-sidebar) :is([class~="text-slate-400"], [class~="text-slate-500"], [class~="text-slate-600"]):not(.statement-document, .statement-document *, [class~="text-white"]) {
+  color: var(--custom-muted) !important;
+}
+html[data-color-text] :is(.app-main, .app-sidebar) :is(input, textarea, select):not([type="color"], .statement-document *) {
+  color: var(--custom-text) !important;
+}
+html[data-color-border] :is(.app-main, .app-sidebar) :is([class*="border"], input, textarea, select):not(.statement-document, .statement-document *) {
+  border-color: var(--custom-border) !important;
+}
+html[data-custom-accent] .app-shell :is(button, a)[class~="bg-primary-600"]:not(.statement-document *) {
+  background: var(--app-accent, #0648c8) !important;
+  color: var(--on-accent, #fff) !important;
+}
+@media print {
+  html[data-color-background] .app-shell { background: white !important; }
+}
+html[data-color-success] :is(.app-main, .app-sidebar) :is([class~="text-emerald-100"], [class~="text-emerald-200"], [class~="text-emerald-300"], [class~="text-emerald-400"], [class~="text-emerald-500"], [class~="text-emerald-600"], [class~="text-emerald-700"], [class~="text-emerald-800"], [class~="text-emerald-900"], [class~="text-green-100"], [class~="text-green-200"], [class~="text-green-300"], [class~="text-green-400"], [class~="text-green-500"], [class~="text-green-600"], [class~="text-green-700"], [class~="text-green-800"], [class~="text-green-900"]):not(.statement-document, .statement-document *) { color: var(--custom-success) !important; }
+html[data-color-danger] :is(.app-main, .app-sidebar) :is([class~="text-red-100"], [class~="text-red-200"], [class~="text-red-300"], [class~="text-red-400"], [class~="text-red-500"], [class~="text-red-600"], [class~="text-red-700"], [class~="text-red-800"], [class~="text-red-900"], [class~="text-rose-100"], [class~="text-rose-200"], [class~="text-rose-300"], [class~="text-rose-400"], [class~="text-rose-500"], [class~="text-rose-600"], [class~="text-rose-700"], [class~="text-rose-800"], [class~="text-rose-900"]):not(.statement-document, .statement-document *) { color: var(--custom-danger) !important; }
+html[data-color-warning] :is(.app-main, .app-sidebar) :is([class~="text-amber-100"], [class~="text-amber-200"], [class~="text-amber-300"], [class~="text-amber-400"], [class~="text-amber-500"], [class~="text-amber-600"], [class~="text-amber-700"], [class~="text-amber-800"], [class~="text-amber-900"], [class~="text-yellow-100"], [class~="text-yellow-200"], [class~="text-yellow-300"], [class~="text-yellow-400"], [class~="text-yellow-500"], [class~="text-yellow-600"], [class~="text-yellow-700"], [class~="text-yellow-800"], [class~="text-yellow-900"]):not(.statement-document, .statement-document *) { color: var(--custom-warning) !important; }
+html[data-color-info] :is(.app-main, .app-sidebar) :is([class~="text-sky-100"], [class~="text-sky-200"], [class~="text-sky-300"], [class~="text-sky-400"], [class~="text-sky-500"], [class~="text-sky-600"], [class~="text-sky-700"], [class~="text-sky-800"], [class~="text-sky-900"], [class~="text-blue-100"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-blue-400"], [class~="text-blue-500"], [class~="text-blue-600"], [class~="text-blue-700"], [class~="text-blue-800"], [class~="text-blue-900"]):not(.statement-document, .statement-document *) { color: var(--custom-info) !important; }
+
+html[data-color-text] :is(.app-main, .app-sidebar) :is([class~="text-slate-100"], [class~="text-slate-950"]):not(.statement-document, .statement-document *, [class~="text-white"]) { color: var(--custom-text) !important; }
+html[data-color-muted] :is(.app-main, .app-sidebar) :is([class~="text-slate-200"], [class~="text-slate-300"]):not(.statement-document, .statement-document *, [class~="text-white"]) { color: var(--custom-muted) !important; }
+html[data-custom-accent] .app-sidebar nav button[class~="bg-primary-600"] { background: var(--app-accent, #0648c8) !important; color: var(--on-accent, #fff) !important; }
+html[data-color-muted] :is(.app-main, .app-sidebar) ::placeholder { color: var(--custom-muted) !important; opacity: 1; }

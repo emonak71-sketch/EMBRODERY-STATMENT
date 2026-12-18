@@ -7,7 +7,9 @@ export const appearancePresets = [
   { id: 'daylight', color: '#0648c8', dark: false, en: 'Daylight', bn: 'দিনের আলো' },
 ] as const;
 
-export type Appearance = { preset: string; color: string; textSize: number };
+export const paletteKeys = ['background', 'surface', 'sidebar', 'text', 'muted', 'border', 'buttonText', 'success', 'danger', 'warning', 'info'] as const;
+export type PaletteKey = typeof paletteKeys[number];
+export type Appearance = { preset: string; color: string; textSize: number; palette?: Partial<Record<PaletteKey, string>> };
 const fallback: Appearance = { preset: 'daylight', color: '#0648c8', textSize: 110 };
 const validColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 
@@ -30,6 +32,7 @@ export function useAppearance() {
         preset: typeof saved.preset === 'string' ? saved.preset : fallback.preset,
         color: validColor(saved.color) ? saved.color : fallback.color,
         textSize: [100, 110, 120, 130].includes(saved.textSize) ? saved.textSize : fallback.textSize,
+        palette: Object.fromEntries(paletteKeys.filter(key => validColor(saved.palette?.[key])).map(key => [key, saved.palette[key]])),
       };
     } catch { return fallback; }
   });
@@ -38,7 +41,26 @@ export function useAppearance() {
     root.style.setProperty('--ui-text-scale', String(appearance.textSize / 100));
     root.style.setProperty('--app-accent', appearance.color);
     root.style.setProperty('--accent-readable', readableAccent(appearance.color));
+    for (const key of paletteKeys) {
+      const value = appearance.palette?.[key];
+      if (validColor(value)) {
+        root.setAttribute('data-color-' + key.toLowerCase(), 'custom');
+        root.style.setProperty('--custom-' + key.toLowerCase(), value);
+      } else {
+        root.removeAttribute('data-color-' + key.toLowerCase());
+        root.style.removeProperty('--custom-' + key.toLowerCase());
+      }
+    }
     const base = readableAccent(appearance.color);
+    const channels = [1, 3, 5].map(i => parseInt(appearance.color.slice(i, i + 2), 16) / 255)
+      .map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+    const luminance = channels.reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    root.style.setProperty('--on-accent', appearance.palette?.buttonText || (luminance > .179 ? '#111827' : '#ffffff'));
+    if (!appearancePresets.some(preset => preset.color.toLowerCase() === appearance.color.toLowerCase()) || appearance.palette?.buttonText) {
+      root.setAttribute('data-custom-accent', 'true');
+    } else {
+      root.removeAttribute('data-custom-accent');
+    }
     const rgb = [1, 3, 5].map(i => parseInt(base.slice(i, i + 2), 16));
     const mixes: [number, number, number][] = [
       [50, 0.94, 255], [100, 0.86, 255], [200, 0.72, 255], [300, 0.5, 255],
